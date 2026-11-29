@@ -1,0 +1,27 @@
+[package]
+name = "ptah"
+version = "0.1.0"
+edition = "2024"
+description = "Colorscheme creator"
+repository = "https://git.9dev.tech/9-Developers/Ptah"
+license = "BSD-3-Clause"
+keywords = ["accessibility", "colorscheme", "creator"]
+categories = ["web-programming"]
+
+[dependencies]
+askama = "0.16.1"
+axum = "0.8.9"
+
+[lints.clippy]
+cargo = { level = "warn", priority = -1 }
+expect_used = "deny"
+missing_errors_doc = "deny"
+missing_panics_doc = "deny"
+multiple_crate_versions = "allow"
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+too_many_arguments = "allow"
+unwrap_used = "deny"
+
+[lints.rust]
+unsafe_code = "forbid"

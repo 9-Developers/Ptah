@@ -1,4 +1,4 @@
-# Contributing to Template
+# Contributing to Ptah
 
 First off, thanks for taking the time to contribute! ❤️
 
@@ -130,7 +130,7 @@ Once it's filed:
 
 ### Suggesting Enhancements
 
-This section guides you through submitting an enhancement suggestion for Template,
+This section guides you through submitting an enhancement suggestion for Ptah,
 **including completely new features and minor improvements to existing
 functionality**.
 Following these guidelines will help maintainers and the community to understand
@@ -165,7 +165,7 @@ Enhancement suggestions are tracked as [GitHub issues][3].
   demonstrate the steps or point out the part which the suggestion is related
   to. You can use [this tool][6] to record GIFs on macOS and Windows, and
   [this tool][7] on Linux.
-- **Explain why this enhancement would be useful** to most Template users.
+- **Explain why this enhancement would be useful** to most Ptah users.
   You may also want to point out the other projects that solved it better and
   which could serve as inspiration.
 
@@ -181,7 +181,7 @@ Document any project-specific conventions in this section.
 
 ### Commit Messages
 
-Template uses [Semantic commit messages][8].
+Ptah uses [Semantic commit messages][8].
 
 ## Attribution
 
@@ -189,9 +189,9 @@ This guide is based on the **contributing.md**. [Make your own][9]!
 
 [1]: CODE_OF_CONDUCT.md
 [2]: docs/README.md
-[3]: https://github.com/9-Developers/Template/issues
-[4]: https://github.com/9-Developers/Template/issues/new
-[5]: https://github.com/9-Developers/Template/issues?q=label%3Abug
+[3]: https://github.com/9-Developers/Ptah/issues
+[4]: https://github.com/9-Developers/Ptah/issues/new
+[5]: https://github.com/9-Developers/Ptah/issues?q=label%3Abug
 [6]: https://www.cockos.com/licecap/
 [7]: https://github.com/colinkeenan/silentcast
 [8]: https://gist.github.com/joshbuchea/6f47e86d2510bce28f8e7f42ae84c716
