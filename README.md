@@ -7,4 +7,19 @@
 
 Colorscheme creator.
 
+## Measure APCA text contrast in Rust
+
+Pass the text color first and its opaque background second. The lightness contrast
+(Lc) is negative for light text on dark and positive for dark text on light. The
+class gives the highest threshold reached by the score's magnitude.
+
+```rust
+use ptah::theme::{Rgb, apca_contrast};
+
+let text = Rgb::from([0xcd, 0xd6, 0xf4]);
+let background = Rgb::from([0x1e, 0x1e, 0x2e]);
+let result = apca_contrast(&text, &background);
+println!("{:.2} Lc ({:?})", result.contrast, result.class); // -79.97 Lc (Lc75)
+```
+
 ![9 Developers logo](9%20Developers%20Logo.png)

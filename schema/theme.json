@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://git.9dev.tech/9-Developers/Ptah/raw/branch/main/schema/theme.json",
+  "title": "Ptah theme specification",
+  "$defs": {
+    "color": {
+      "description": "Theme color",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Color name (E.g., Base)",
+          "$ref": "#/$defs/name"
+        },
+        "oklch": {
+          "description": "OKLCH color definition",
+          "type": "object",
+          "properties": {
+            "l": {
+              "description": "Perceived lightness",
+              "type": "number",
+              "maximum": 1,
+              "minimum": 0
+            },
+            "c": {
+              "description": "Chroma",
+              "type": "number",
+              "maximum": 1,
+              "minimum": 0
+            },
+            "h": {
+              "description": "Hue",
+              "type": "number",
+              "maximum": 360,
+              "minimum": 0
+            },
+            "a": {
+              "description": "Alpha (opacity)",
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0
+            }
+          },
+          "required": ["l", "c", "h"]
+        },
+        "rgb": {
+          "description": "sRGB hexadecimal color definition",
+          "type": "object",
+          "properties": {
+            "r": {
+              "description": "Red value",
+              "$ref": "#/$defs/hexByte"
+            },
+            "g": {
+              "description": "Green value",
+              "$ref": "#/$defs/hexByte"
+            },
+            "b": {
+              "description": "Blue value",
+              "$ref": "#/$defs/hexByte"
+            },
+            "a": {
+              "description": "Alpha (opacity)",
+              "$ref": "#/$defs/hexByte"
+            }
+          },
+          "required": ["r", "g", "b"]
+        }
+      },
+      "required": ["name", "oklch", "rgb"]
+    },
+    "hexByte": {
+      "description": "Hexadecimal value",
+      "type": "integer",
+      "maximum": 255,
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "variant": {
+      "description": "Theme variant (E.g., Light, Dark)",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Variant name (E.g., Mocha)",
+          "$ref": "#/$defs/name"
+        },
+        "background": {
+          "description": "Primary background color",
+          "$ref": "#/$defs/color"
+        },
+        "text": {
+          "description": "Primary text color",
+          "$ref": "#/$defs/color"
+        },
+        "colors": {
+          "description": "Additional variant colors",
+          "type": "array",
+          "items": { "$ref": "#/$defs/color" }
+        }
+      },
+      "required": ["name", "background", "text"]
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/variant"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Theme name (E.g., Catppuccin)",
+          "$ref": "#/$defs/name"
+        },
+        "variants": {
+          "description": "Theme variants (E.g., Light, Dark)",
+          "type": "array",
+          "items": { "$ref": "#/$defs/variant" }
+        }
+      },
+      "required": ["name"]
+    }
+  ]
+}
