@@ -7,6 +7,17 @@
 
 Colorscheme creator.
 
+## Run locally
+
+Building Ptah requires Rust, Cargo, and the [standalone Tailwind CSS v4 CLI](https://github.com/tailwindlabs/tailwindcss/releases)
+on `PATH` as `tailwindcss`. Start the server with:
+
+```sh
+cargo run --locked
+```
+
+Open <http://localhost:3004>.
+
 ## Measure APCA text contrast in Rust
 
 Pass the text color first and its opaque background second. The lightness contrast
