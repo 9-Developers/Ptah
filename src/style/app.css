@@ -1,85 +1,166 @@
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) source("../templates");
+@import "tailwindcss" source(none);
+
+@source "../templates";
 
 @layer base {
-  body {
-    height: 100vh;
-    width: 100vw;
-    margin: 0;
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply text-inherit;
+    @apply wrap-anywhere;
   }
 
   h1 {
-    text-align: center;
+    @apply font-extrabold;
+    @apply text-4xl;
+    @apply text-center;
+  }
+
+  h2 {
+    @apply font-extrabold;
+    @apply text-2xl;
+  }
+
+  h3 {
+    @apply font-bold;
+    @apply text-xl;
+  }
+
+  h4 {
+    @apply font-bold;
+    @apply text-lg;
+  }
+
+  h5 {
+    @apply font-semibold;
+    @apply text-base;
+  }
+
+  h6 {
+    @apply font-semibold;
+    @apply text-sm;
   }
 }
 
 @layer components {
   .theme-preview {
-    display: flex;
-    height: 100vh;
-    width: 100vw;
+    @apply auto-cols-fr;
+    @apply grid;
+    @apply grid-flow-col;
+    @apply min-h-dvh;
+
+    grid-template-rows: auto [variant-name] auto [variant-colors] 1fr;
   }
 
   .theme-variant {
+    @apply grid;
+    @apply grid-rows-subgrid;
+    @apply p-8;
+    @apply row-span-full;
+
     background: var(--variant-bg);
     color: var(--variant-fg);
-    flex: 1;
-    padding: 2rem;
   }
 
-  .variant-colors,
-  .color-details {
-    display: flex;
-    flex-direction: column;
+  .theme-variant > h2 {
+    grid-row: variant-name;
   }
 
-  .color-row {
-    display: flex;
-    flex: 1;
-    gap: 1rem;
+  .variant-colors {
+    @apply self-start;
+
+    container-type: inline-size;
+    grid-row: variant-colors;
+  }
+
+  .contrast-table {
+    @apply w-full;
+    @apply text-sm;
+  }
+
+  .contrast-table thead {
+    @apply border-b;
+  }
+
+  .contrast-table :is(th, td) {
+    @apply pe-2;
+    @apply py-1;
+    @apply text-start;
+  }
+
+  .contrast-table th[scope="row"] {
+    @apply capitalize;
+    @apply wrap-anywhere;
+  }
+
+  .contrast-table td {
+    @apply tabular-nums;
+    @apply whitespace-nowrap;
   }
 
   .color-swatch {
-    width: 2rem;
-    height: 2rem;
-    fill: currentColor;
+    @apply inline-block;
+    @apply size-4;
+    @apply rounded-full;
+    @apply border;
+    @apply align-middle;
   }
 
-  .color-details {
-    width: 100%;
+  .contrast-badge {
+    @apply inline-block;
+    @apply rounded;
+    @apply border;
+    @apply px-1.5;
+    @apply text-xs;
   }
 
-  .color-details h2 {
-    margin: 0;
+  .metric-label {
+    @apply hidden;
   }
 
-  .contrast-summary {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    height: 2rem;
+  .contrast-key {
+    @apply mt-2;
+    @apply text-sm;
   }
 
-  .wcag-contrast {
-    margin-left: auto;
+  .contrast-key summary {
+    @apply cursor-pointer;
   }
 
-  .wcag-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+  @container (width < 24rem) {
+    .contrast-table thead {
+      @apply sr-only;
+    }
+
+    .contrast-table tbody tr {
+      @apply grid;
+      @apply py-1;
+    }
+
+    .contrast-table :is(th, td) {
+      @apply p-0;
+    }
+
+    .metric-label {
+      @apply inline-block;
+      @apply w-18;
+      @apply font-semibold;
+    }
   }
 
-  .wcag-pass,
-  .wcag-fail {
-    font-weight: bold;
-  }
+  @media (width < 36rem) {
+    .theme-preview {
+      @apply flex;
+      @apply flex-col;
+    }
 
-  .wcag-pass {
-    color: green;
-  }
-
-  .wcag-fail {
-    color: red;
+    .theme-variant {
+      @apply block;
+      @apply flex-1;
+      @apply p-4;
+    }
   }
 }

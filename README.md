@@ -18,6 +18,11 @@ cargo run --locked
 
 Open <http://localhost:3004>.
 
+Each row compares a color with its variant’s background. The WCAG badge shows
+the highest ratio met; open **WCAG threshold key** for the corresponding text
+sizes and levels. The APCA badge shows the highest band reached by the magnitude
+of the signed Lc value.
+
 ## Measure APCA text contrast in Rust
 
 Pass the text color first and its opaque background second. The lightness contrast

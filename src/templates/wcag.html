@@ -1,0 +1,12 @@
+<td>
+  <span class="metric-label" aria-hidden="true">WCAG</span>
+  {{ pair.wcag.contrast|fmt("{:.2}") }}:1
+  <span class="contrast-badge">
+    {% match pair.wcag.class %}
+      {% when WcagContrastClass::BelowThree %}below 3:1
+      {% when WcagContrastClass::Three %}met 3:1
+      {% when WcagContrastClass::HalfFour %}met 4.5:1
+      {% when WcagContrastClass::Seven %}met 7:1
+    {% endmatch %}
+  </span>
+</td>

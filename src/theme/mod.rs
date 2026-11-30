@@ -48,6 +48,7 @@ pub struct Variant {
  * ********************************************************************************************** */
 
 impl Theme {
+    #[must_use]
     pub fn from(name: &str, variants: Vec<Variant>) -> Self {
         Self {
             name: name.to_string(),
@@ -57,6 +58,7 @@ impl Theme {
 }
 
 impl Variant {
+    #[must_use]
     pub fn from(name: &str, colors: Vec<Color>) -> Self {
         let mut contrast_map: HashMap<String, HashMap<String, Contrast>> = HashMap::new();
 

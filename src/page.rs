@@ -6,7 +6,8 @@ use askama::Template;
 use axum::{http::StatusCode, response::Html};
 
 use crate::theme::{
-    Color, Contrast, PRIMARY_BACKGROUND_FLAG, PRIMARY_FOREGROUND_FLAG, Theme, Variant,
+    ApcaContrastClass, Color, Contrast, PRIMARY_BACKGROUND_FLAG, PRIMARY_FOREGROUND_FLAG, Theme,
+    Variant, WcagContrastClass,
 };
 
 /* ********************************************************************************************** *
@@ -35,7 +36,6 @@ struct TemplateVariant<'a> {
     pub background: &'a Color,
     pub background_contrast: &'a HashMap<String, Contrast>,
     pub colors: Vec<&'a Color>,
-    pub contrast_map: HashMap<&'a String, &'a HashMap<String, Contrast>>,
     pub foreground: &'a Color,
     pub name: &'a str,
 }
@@ -49,29 +49,25 @@ impl<'a> From<&'a Variant> for TemplateVariant<'a> {
         }: &'a Variant,
     ) -> Self {
         let mut colors: Vec<&'a Color> = colors.iter().collect();
-        let mut contrast_map: HashMap<&'a String, &'a HashMap<String, Contrast>> =
-            contrast_map.iter().collect();
-
         let index = colors
             .iter()
             .position(|color| color.flags & PRIMARY_BACKGROUND_FLAG != 0)
             .expect("Variant must have a primary background");
         let background = colors.remove(index);
         let background_contrast = contrast_map
-            .remove(&background.name)
+            .get(&background.name)
             .expect("Primary background must have a contrast map");
 
-        let index = colors
+        let foreground = colors
             .iter()
-            .position(|color| color.flags & PRIMARY_FOREGROUND_FLAG != 0)
+            .copied()
+            .find(|color| color.flags & PRIMARY_FOREGROUND_FLAG != 0)
             .expect("Variant must have a primary foreground");
-        let foreground = colors.remove(index);
 
         Self {
             background,
             background_contrast,
             colors,
-            contrast_map,
             foreground,
             name,
         }
@@ -123,5 +119,42 @@ fn get_catppuccin() -> Theme {
                 ],
             ),
         ],
+    }
+}
+
+#[allow(non_snake_case)]
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::{SECONDARY_FOREGROUND_FLAG, SURFACE_FLAG};
+
+    #[test]
+    fn GIVEN_multiple_colors_WHEN_rendered_THEN_badges_show_the_highest_unrounded_thresholds() {
+        // White on this background measures 4.4977:1, which displays as 4.50:1.
+        let base = [108, 122, 115];
+        let variant = Variant::from(
+            "Sample",
+            vec![
+                Color::from_rgb("base", &base, PRIMARY_BACKGROUND_FLAG),
+                Color::from_rgb("text", &[255; 3], PRIMARY_FOREGROUND_FLAG),
+                Color::from_rgb("muted", &base, SECONDARY_FOREGROUND_FLAG),
+                Color::from_rgb("surface", &[160; 3], SURFACE_FLAG),
+            ],
+        );
+        let theme = Theme::from("Palette", vec![variant]);
+        let html = HomePage {
+            theme: (&theme).into(),
+        }
+        .render()
+        .expect("The palette should render");
+
+        assert!(html.contains("4.50:1"));
+        assert!(html.contains("met 3:1"));
+        assert!(html.contains("-76.71"));
+        assert!(html.contains("band 75"));
+        assert!(html.contains("below 3:1"));
+        assert!(html.contains("below Lc 15"));
+        assert_eq!(html.matches("class=\"contrast-badge\"").count(), 4);
+        assert!(html.contains("Contrast unavailable"));
     }
 }
