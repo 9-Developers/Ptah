@@ -45,6 +45,7 @@ impl<'a> From<&'a Variant> for TemplateVariant<'a> {
             colors,
             contrast_map,
             name,
+            term_color_indices: _,
         }: &'a Variant,
     ) -> Self {
         let mut background_colors: Vec<&'a Color> = Vec::new();

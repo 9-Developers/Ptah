@@ -41,6 +41,8 @@ pub struct Variant {
     pub contrast_map: HashMap<String, HashMap<String, Contrast>>,
     /// Variant name.
     pub name: String,
+    /// Indices into `colors` for terminal colors.
+    pub term_color_indices: [isize; 16],
 }
 
 /* ********************************************************************************************** *
@@ -88,6 +90,7 @@ impl Variant {
             colors,
             contrast_map,
             name: name.to_string(),
+            term_color_indices: [-1; 16],
         }
     }
 }
