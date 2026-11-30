@@ -1,0 +1,12 @@
+<tr>
+  <th scope="row">
+    <span class="color-swatch" style="background-color: {{ css_color(color.rgb) }};" aria-hidden="true"></span>
+    {{ color.name }}
+  </th>
+  {% if let Some(pair) = variant.background_contrast.get(color.name.as_str()) %}
+    {% include "wcag.html" %}
+    {% include "apca.html" %}
+  {% else %}
+    <td colspan="2">Contrast unavailable</td>
+  {% endif %}
+</tr>

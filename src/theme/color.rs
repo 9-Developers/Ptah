@@ -4,27 +4,31 @@
  *                                           Constants                                            *
  * ********************************************************************************************** */
 
-pub const DANGER_BACKGROUND_FLAG: u32 = 1;
-pub const DANGER_ELEMENT_FLAG: u32 = 1 << 1;
-pub const DANGER_FOREGROUND_FLAG: u32 = 1 << 2;
-pub const INFO_BACKGROUND_FLAG: u32 = 1 << 3;
-pub const INFO_ELEMENT_FLAG: u32 = 1 << 4;
-pub const INFO_FOREGROUND_FLAG: u32 = 1 << 5;
-pub const OVERLAY_FLAG: u32 = 1 << 6;
-pub const PRIMARY_BACKGROUND_FLAG: u32 = 1 << 7;
-pub const PRIMARY_HEADING_FLAG: u32 = 1 << 8;
-pub const PRIMARY_FOREGROUND_FLAG: u32 = 1 << 9;
-pub const SECONDARY_BACKGROUND_FLAG: u32 = 1 << 10;
-pub const SECONDARY_ELEMENT_FLAG: u32 = 1 << 11;
-pub const SECONDARY_HEADING_FLAG: u32 = 1 << 12;
-pub const SECONDARY_FOREGROUND_FLAG: u32 = 1 << 13;
-pub const SUCCESS_BACKGROUND_FLAG: u32 = 1 << 14;
-pub const SUCCESS_ELEMENT_FLAG: u32 = 1 << 15;
-pub const SUCCESS_FOREGROUND_FLAG: u32 = 1 << 16;
-pub const SURFACE_FLAG: u32 = 1 << 17;
-pub const WARNING_BACKGROUND_FLAG: u32 = 1 << 18;
-pub const WARNING_ELEMENT_FLAG: u32 = 1 << 19;
-pub const WARNING_FOREGROUND_FLAG: u32 = 1 << 20;
+pub const BORDER_ACTIVE_FLAG: u32 = 1;
+pub const BORDER_INACTIVE_FLAG: u32 = 1 << 1;
+pub const CURSOR_FLAG: u32 = 1 << 2;
+pub const DANGER_BACKGROUND_FLAG: u32 = 1 << 3;
+pub const DANGER_ELEMENT_FLAG: u32 = 1 << 4;
+pub const DANGER_FOREGROUND_FLAG: u32 = 1 << 5;
+pub const FOCUS_FLAG: u32 = 1 << 6;
+pub const INFO_BACKGROUND_FLAG: u32 = 1 << 7;
+pub const INFO_ELEMENT_FLAG: u32 = 1 << 8;
+pub const INFO_FOREGROUND_FLAG: u32 = 1 << 9;
+pub const OVERLAY_FLAG: u32 = 1 << 10;
+pub const PRIMARY_BACKGROUND_FLAG: u32 = 1 << 11;
+pub const PRIMARY_HEADING_FLAG: u32 = 1 << 12;
+pub const PRIMARY_FOREGROUND_FLAG: u32 = 1 << 13;
+pub const SECONDARY_BACKGROUND_FLAG: u32 = 1 << 14;
+pub const SECONDARY_ELEMENT_FLAG: u32 = 1 << 15;
+pub const SECONDARY_HEADING_FLAG: u32 = 1 << 16;
+pub const SECONDARY_FOREGROUND_FLAG: u32 = 1 << 17;
+pub const SUCCESS_BACKGROUND_FLAG: u32 = 1 << 18;
+pub const SUCCESS_ELEMENT_FLAG: u32 = 1 << 19;
+pub const SUCCESS_FOREGROUND_FLAG: u32 = 1 << 20;
+pub const SURFACE_FLAG: u32 = 1 << 21;
+pub const WARNING_BACKGROUND_FLAG: u32 = 1 << 22;
+pub const WARNING_ELEMENT_FLAG: u32 = 1 << 23;
+pub const WARNING_FOREGROUND_FLAG: u32 = 1 << 24;
 
 /* ********************************************************************************************** *
  *                                             Types                                              *

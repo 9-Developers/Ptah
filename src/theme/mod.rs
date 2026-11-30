@@ -93,11 +93,12 @@ impl Variant {
 }
 
 /* ********************************************************************************************** *
- *                                       Private functions                                        *
+ *                                        Public functions                                        *
  * ********************************************************************************************** */
 
 #[inline]
-fn is_background(
+#[must_use]
+pub fn is_background(
     Color {
         flags,
         name: _,
@@ -114,7 +115,29 @@ fn is_background(
 }
 
 #[inline]
-fn is_foreground(
+#[must_use]
+pub fn is_element(
+    Color {
+        flags,
+        name: _,
+        oklch: _,
+        rgb: _,
+    }: &Color,
+) -> bool {
+    (flags & BORDER_ACTIVE_FLAG != 0)
+        || (flags & BORDER_INACTIVE_FLAG != 0)
+        || (flags & CURSOR_FLAG != 0)
+        || (flags & DANGER_ELEMENT_FLAG != 0)
+        || (flags & FOCUS_FLAG != 0)
+        || (flags & INFO_ELEMENT_FLAG != 0)
+        || (flags & SECONDARY_ELEMENT_FLAG != 0)
+        || (flags & SUCCESS_ELEMENT_FLAG != 0)
+        || (flags & WARNING_ELEMENT_FLAG != 0)
+}
+
+#[inline]
+#[must_use]
+pub fn is_foreground(
     Color {
         flags,
         name: _,
