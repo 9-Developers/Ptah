@@ -7,9 +7,9 @@
 {% macro wcag_cell(ratio, threshold) %}
   <div>
     {% if ratio >= threshold %}
-      <span style="color: green; font-weight: bold;">&#x2714;</span>
+      <span class="wcag-pass">&#x2714;</span>
     {% else %}
-      <span style="color: red; font-weight: bold;">&#x2718;</span>
+      <span class="wcag-fail">&#x2718;</span>
     {% endif %}
     {{ threshold }}:1
   </div>
@@ -17,34 +17,34 @@
 
 {% block content %}
 
-<div style="display: flex; flex-flow: row nowrap; height: 100vh; width: 100vw;">
+<div class="theme-preview">
   <h1>{{ theme.name }}</h1>
 
   {% for variant in theme.variants %}
-    <div style="background: {{ css_color(variant.background.rgb) }}; color: {{ css_color(variant.foreground.rgb) }}; flex: 1; padding: 2rem;">
+    <div class="theme-variant" style="--variant-bg: {{ css_color(variant.background.rgb) }}; --variant-fg: {{ css_color(variant.foreground.rgb) }};">
       <h2>{{ variant.name }}</h2>
 
       <!-- Color rows -->
-      <div style="display: flex; flex-flow: column nowrap;">
+      <div class="variant-colors">
         <!-- Text color row -->
-        <div style="display: flex; flex: 1; flex-flow: row nowrap; gap: 1rem;">
+        <div class="color-row">
           <!-- Color dot column -->
-          <svg width="2rem" height="2rem" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-            <circle fill="currentColor" cx="16" cy="16" r="16" />
+          <svg class="color-swatch" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="16" cy="16" r="16" />
           </svg>
 
           <!-- Data column -->
-          <div style="display: flex; flex-flow: column nowrap; width: 100%;">
+          <div class="color-details">
             {% if let Some(pair) = variant.background_contrast.get(variant.foreground.name.as_str()) %}
               <!-- Data row -->
-              <div style="align-items: center; display: flex; flex-flow: row nowrap; gap: 1rem; height: 2rem;">
-                <h2 style="margin: 0;">Text</h2>
-                <div style="margin-left: auto;">WCAG Contrast: {{ pair.wcag.contrast|fmt("{:.2}") }}:1</div>
+              <div class="contrast-summary">
+                <h2>Text</h2>
+                <div class="wcag-contrast">WCAG Contrast: {{ pair.wcag.contrast|fmt("{:.2}") }}:1</div>
                 <div>APCA Contrast: {{ pair.apca.contrast|fmt("{:.2}") }} Lc</div>
               </div>
 
               <!-- Metadata row -->
-              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr">
+              <div class="wcag-grid">
                 <div>Level</div>
                 <div>Normal text</div>
                 <div>Large text</div>
@@ -61,7 +61,7 @@
                 {{ wcag_cell(pair.wcag.contrast, 3.0) }}
               </div>
             {% else %}
-              <h2 style="margin: 0;">Text</h2>
+              <h2>Text</h2>
               <div>Contrast unavailable</div>
             {% endif %}
           </div>

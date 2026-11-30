@@ -1,3 +1,85 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source("../templates");
+
+@layer base {
+  body {
+    height: 100vh;
+    width: 100vw;
+    margin: 0;
+  }
+
+  h1 {
+    text-align: center;
+  }
+}
+
+@layer components {
+  .theme-preview {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .theme-variant {
+    background: var(--variant-bg);
+    color: var(--variant-fg);
+    flex: 1;
+    padding: 2rem;
+  }
+
+  .variant-colors,
+  .color-details {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .color-row {
+    display: flex;
+    flex: 1;
+    gap: 1rem;
+  }
+
+  .color-swatch {
+    width: 2rem;
+    height: 2rem;
+    fill: currentColor;
+  }
+
+  .color-details {
+    width: 100%;
+  }
+
+  .color-details h2 {
+    margin: 0;
+  }
+
+  .contrast-summary {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 2rem;
+  }
+
+  .wcag-contrast {
+    margin-left: auto;
+  }
+
+  .wcag-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .wcag-pass,
+  .wcag-fail {
+    font-weight: bold;
+  }
+
+  .wcag-pass {
+    color: green;
+  }
+
+  .wcag-fail {
+    color: red;
+  }
+}
