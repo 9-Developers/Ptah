@@ -4,44 +4,34 @@
 
 <div class="theme-preview">
   {% for variant in theme.variants %}
-    <div class="theme-variant" style="--variant-bg: {{ variant.background.rgb }}; --variant-fg: {{ variant.foreground.rgb }};">
+    <div class="theme-variant" style="--variant-bg: {{ variant.background.color.rgb }}; --variant-fg: {{ variant.foreground.rgb }};">
       {% if loop.first %}
         <h1>{{ theme.name }}</h1>
       {% endif %}
       <h2>{{ variant.name }}</h2>
 
       <div class="variant-colors">
-        <div class="background-summary">
-          {% let color = variant.background %}
-          <strong>Background: {{ color.name }}</strong>
-          {% include "color-values.html" %}
-        </div>
-
-        <table class="contrast-table" aria-label="{{ variant.name }} colors on {{ variant.background.name }}">
-          <thead>
-            <tr>
-              <th scope="col">Color</th>
-              <th scope="col">WCAG</th>
-              <th scope="col">APCA (Lc)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for color in variant.foreground_colors %}
-              {% include "foreground.html" %}
-            {% endfor %}
-          </tbody>
-        </table>
-
-        {% if loop.first %}
-          <details class="contrast-key">
-            <summary>WCAG threshold key</summary>
-            <ul>
-              <li><strong>3:1</strong> — AA large text and UI components</li>
-              <li><strong>4.5:1</strong> — AA normal text and AAA large text</li>
-              <li><strong>7:1</strong> — AAA normal text</li>
-            </ul>
-          </details>
-        {% endif %}
+        <section class="background-panel primary-background">
+          {% let background = variant.background %}
+          {% let label = "Background" %}
+          {% include "background.html" %}
+          {% if loop.first %}
+            <details class="contrast-key">
+              <summary>WCAG threshold key</summary>
+              <ul>
+                <li><strong>3:1</strong> — AA large text and UI components</li>
+                <li><strong>4.5:1</strong> — AA normal text and AAA large text</li>
+                <li><strong>7:1</strong> — AAA normal text</li>
+              </ul>
+            </details>
+          {% endif %}
+        </section>
+        {% for background in variant.secondary_backgrounds %}
+          <section class="background-panel secondary-background" style="background-color: {{ background.color.rgb }};">
+            {% let label = "Secondary background" %}
+            {% include "background.html" %}
+          </section>
+        {% endfor %}
       </div>
     </div>
   {% else %}

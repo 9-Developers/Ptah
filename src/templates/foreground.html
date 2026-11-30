@@ -4,7 +4,7 @@
     {{ color.name }}
     {% include "color-values.html" %}
   </th>
-  {% if let Some(pair) = variant.background_contrast.get(color.name.as_str()) %}
+  {% if let Some(pair) = background.contrast.get(color.name.as_str()) %}
     {% include "wcag.html" %}
     {% include "apca.html" %}
   {% else %}

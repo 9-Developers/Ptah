@@ -1,0 +1,20 @@
+<div class="background-summary">
+  {% let color = background.color %}
+  <h3>{{ label }}: {{ color.name }}</h3>
+  {% include "color-values.html" %}
+</div>
+
+<table class="contrast-table" aria-label="{{ variant.name }} colors on {{ background.color.name }}">
+  <thead>
+    <tr>
+      <th scope="col">Color</th>
+      <th scope="col">WCAG</th>
+      <th scope="col">APCA (Lc)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for color in variant.foreground_colors %}
+      {% include "foreground.html" %}
+    {% endfor %}
+  </tbody>
+</table>

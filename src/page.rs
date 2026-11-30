@@ -30,13 +30,17 @@ impl<'a> From<&'a Theme> for TemplateTheme<'a> {
 }
 
 struct TemplateVariant<'a> {
-    pub background: &'a Color,
-    pub background_colors: Vec<&'a Color>,
-    pub background_contrast: &'a HashMap<String, Contrast>,
+    pub background: TemplateBackground<'a>,
+    pub secondary_backgrounds: Vec<TemplateBackground<'a>>,
     pub element_colors: Vec<&'a Color>,
     pub foreground: &'a Color,
     pub foreground_colors: Vec<&'a Color>,
     pub name: &'a str,
+}
+
+struct TemplateBackground<'a> {
+    pub color: &'a Color,
+    pub contrast: &'a HashMap<String, Contrast>,
 }
 
 impl<'a> From<&'a Variant> for TemplateVariant<'a> {
@@ -48,13 +52,22 @@ impl<'a> From<&'a Variant> for TemplateVariant<'a> {
             term_color_indices: _,
         }: &'a Variant,
     ) -> Self {
-        let mut background_colors: Vec<&'a Color> = Vec::new();
+        let background_for = |color: &'a Color| TemplateBackground {
+            color,
+            contrast: contrast_map
+                .get(&color.name)
+                .expect("Background must have a contrast map"),
+        };
+        let mut background = None;
+        let mut secondary_backgrounds = Vec::new();
         let mut element_colors: Vec<&'a Color> = Vec::new();
         let mut foreground_colors: Vec<&'a Color> = Vec::new();
 
         for color in colors {
-            if is_background(color) {
-                background_colors.push(color);
+            if color.flags & PRIMARY_BACKGROUND_FLAG != 0 {
+                background.get_or_insert_with(|| background_for(color));
+            } else if color.flags & SECONDARY_BACKGROUND_FLAG != 0 {
+                secondary_backgrounds.push(background_for(color));
             }
 
             if is_element(color) {
@@ -66,23 +79,14 @@ impl<'a> From<&'a Variant> for TemplateVariant<'a> {
             }
         }
 
-        let index = background_colors
-            .iter()
-            .position(|color| color.flags & PRIMARY_BACKGROUND_FLAG != 0)
-            .expect("Variant must have a primary background");
-        let background = background_colors.remove(index);
-        let background_contrast = contrast_map
-            .get(&background.name)
-            .expect("Primary background must have a contrast map");
         let foreground = foreground_colors
             .iter()
             .find(|color| color.flags & PRIMARY_FOREGROUND_FLAG != 0)
             .expect("Variant must have a primary foreground");
 
         Self {
-            background,
-            background_colors,
-            background_contrast,
+            background: background.expect("Variant must have a primary background"),
+            secondary_backgrounds,
             element_colors,
             foreground,
             foreground_colors,
@@ -310,5 +314,52 @@ mod tests {
             .expect("The translucent foreground should show its hex value with alpha");
         assert!(tint_row.contains("<code>oklch(0.8787 0.0426 272.2767 / 50.20%)</code>"));
         assert!(tint_row.contains("Contrast unavailable"));
+    }
+
+    #[test]
+    fn GIVEN_secondary_backgrounds_WHEN_rendered_THEN_each_table_uses_its_own_background() {
+        let variant = Variant::from(
+            "Sample",
+            vec![
+                Color::from_rgb("inset", &[0; 3], SECONDARY_BACKGROUND_FLAG),
+                Color::from_rgb(
+                    "base",
+                    &[255; 3],
+                    PRIMARY_BACKGROUND_FLAG | SECONDARY_BACKGROUND_FLAG,
+                ),
+                Color::from_rgb("text", &[255; 3], PRIMARY_FOREGROUND_FLAG),
+                Color::from_rgb(
+                    "alert",
+                    &[255, 0, 0],
+                    DANGER_BACKGROUND_FLAG | DANGER_FOREGROUND_FLAG,
+                ),
+                Color::from_rgb("alternate", &[108, 122, 115], SECONDARY_BACKGROUND_FLAG),
+            ],
+        );
+        let theme = Theme::from("Palette", vec![variant]);
+        let html = HomePage {
+            theme: (&theme).into(),
+        }
+        .render()
+        .expect("The palette should render");
+
+        let mut tables = html.split("<table ").skip(1);
+        for (background, wcag, apca) in [
+            ("base", "1.00:1", "below Lc 15"),
+            ("inset", "21.00:1", "-107.88"),
+            ("alternate", "4.50:1", "-76.71"),
+        ] {
+            let table = tables.next().expect("Each pane should have a table");
+            assert!(table.contains(&format!("aria-label=\"Sample colors on {background}\"")));
+            assert_eq!(table.matches("scope=\"row\"").count(), 2);
+            let (before_alert, _) = table
+                .split_once("abbr=\"alert\"")
+                .expect("The alert foreground should appear on every background");
+            assert!(before_alert.contains("abbr=\"text\""));
+            assert!(before_alert.contains(wcag));
+            assert!(before_alert.contains(apca));
+        }
+        assert!(tables.next().is_none());
+        assert_eq!(html.matches("WCAG threshold key").count(), 1);
     }
 }

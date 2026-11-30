@@ -18,9 +18,10 @@ cargo run --locked
 
 Open <http://localhost:3004>.
 
-Each variant shows its primary background’s name, sRGB hex, and CSS `oklch()`
-value above the foreground table. Each foreground row shows the same details,
-including alpha for translucent colors, and its contrast against that background.
+Each variant shows its primary background first, followed by an inset panel for
+each secondary background. Compare the same foreground row across panels to see
+how its WCAG ratio and APCA score change. Background and foreground entries show
+the color name, sRGB hex, and CSS `oklch()` value, with alpha for translucent colors.
 The WCAG badge shows the highest ratio met; open **WCAG threshold key** for the
 corresponding text sizes and levels. The APCA badge shows the highest band
 reached by the magnitude of the signed Lc value.

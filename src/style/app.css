@@ -58,11 +58,18 @@
   .theme-variant {
     @apply grid;
     @apply grid-rows-subgrid;
-    @apply p-8;
     @apply row-span-full;
 
+    --content-padding: 2rem;
+    --panel-inset: 4px;
+    padding: var(--content-padding) var(--panel-inset) var(--panel-inset);
     background: var(--variant-bg);
     color: var(--variant-fg);
+  }
+
+  .theme-variant > :is(h1, h2),
+  .background-panel {
+    padding-inline: calc(var(--content-padding) - var(--panel-inset));
   }
 
   .theme-variant > h2 {
@@ -70,10 +77,25 @@
   }
 
   .variant-colors {
-    @apply self-start;
+    @apply flex;
+    @apply flex-col;
 
-    container-type: inline-size;
+    gap: var(--panel-inset);
     grid-row: variant-colors;
+  }
+
+  .background-panel {
+    container-type: inline-size;
+  }
+
+  .primary-background {
+    @apply grow;
+
+    padding-bottom: calc(var(--content-padding) - var(--panel-inset));
+  }
+
+  .secondary-background {
+    @apply py-4;
   }
 
   .background-summary {
@@ -104,7 +126,6 @@
 
   .contrast-table td {
     @apply tabular-nums;
-    @apply whitespace-nowrap;
   }
 
   .color-swatch {
@@ -127,6 +148,7 @@
     @apply border;
     @apply px-1.5;
     @apply text-xs;
+    @apply whitespace-nowrap;
   }
 
   .metric-label {
@@ -140,6 +162,16 @@
 
   .contrast-key summary {
     @apply cursor-pointer;
+  }
+
+  @container (width >= 24rem) {
+    .contrast-table {
+      @apply table-fixed;
+    }
+
+    .contrast-table thead th:first-child {
+      @apply w-2/5;
+    }
   }
 
   @container (width < 24rem) {
@@ -170,9 +202,15 @@
     }
 
     .theme-variant {
-      @apply block;
+      @apply flex;
+      @apply flex-col;
       @apply flex-1;
-      @apply p-4;
+
+      --content-padding: 1rem;
+    }
+
+    .variant-colors {
+      @apply grow;
     }
   }
 }
