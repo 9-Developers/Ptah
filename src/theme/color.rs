@@ -1,5 +1,7 @@
 //! Theme color definitions.
 
+use std::fmt;
+
 /* ********************************************************************************************** *
  *                                           Constants                                            *
  * ********************************************************************************************** */
@@ -165,6 +167,16 @@ impl From<[f64; 4]> for Oklch {
     }
 }
 
+impl fmt::Display for Oklch {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "oklch({:.4} {:.4} {:.4}", self.l, self.c, self.h)?;
+        if self.a < 100.0 {
+            write!(f, " / {:.2}%", self.a)?;
+        }
+        f.write_str(")")
+    }
+}
+
 impl From<&Rgb> for Oklch {
     #[allow(clippy::many_single_char_names)]
     fn from(value: &Rgb) -> Self {
@@ -258,6 +270,16 @@ impl From<&[u8; 4]> for Rgb {
 impl From<[u8; 4]> for Rgb {
     fn from(value: [u8; 4]) -> Self {
         Self::from(&value)
+    }
+}
+
+impl fmt::Display for Rgb {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "#{:02x}{:02x}{:02x}", self.r, self.g, self.b)?;
+        if self.a != u8::MAX {
+            write!(f, "{:02x}", self.a)?;
+        }
+        Ok(())
     }
 }
 

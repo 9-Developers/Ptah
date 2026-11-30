@@ -1,14 +1,10 @@
 {% extends "base.html" %}
 
-{% macro css_color(rgb) -%}
-  {{ "#{:02x}{:02x}{:02x}{:02x}"|format(rgb.r, rgb.g, rgb.b, rgb.a) }}
-{%- endmacro %}
-
 {% block content %}
 
 <div class="theme-preview">
   {% for variant in theme.variants %}
-    <div class="theme-variant" style="--variant-bg: {{ css_color(variant.background.rgb) }}; --variant-fg: {{ css_color(variant.foreground.rgb) }};">
+    <div class="theme-variant" style="--variant-bg: {{ variant.background.rgb }}; --variant-fg: {{ variant.foreground.rgb }};">
       {% if loop.first %}
         <h1>{{ theme.name }}</h1>
       {% endif %}

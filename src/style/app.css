@@ -89,6 +89,7 @@
     @apply pe-2;
     @apply py-1;
     @apply text-start;
+    @apply align-top;
   }
 
   .contrast-table th[scope="row"] {
@@ -107,6 +108,12 @@
     @apply rounded-full;
     @apply border;
     @apply align-middle;
+  }
+
+  .color-value {
+    @apply text-xs;
+    @apply font-normal;
+    @apply normal-case;
   }
 
   .contrast-badge {

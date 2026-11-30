@@ -257,18 +257,24 @@ mod tests {
     use crate::theme::{SECONDARY_FOREGROUND_FLAG, SURFACE_FLAG};
 
     #[test]
-    fn GIVEN_multiple_colors_WHEN_rendered_THEN_badges_show_the_highest_unrounded_thresholds() {
+    fn GIVEN_multiple_colors_WHEN_rendered_THEN_rows_show_color_values_and_unrounded_thresholds() {
         // White on this background measures 4.4977:1, which displays as 4.50:1.
         let base = [108, 122, 115];
-        let variant = Variant::from(
+        let mut variant = Variant::from(
             "Sample",
             vec![
                 Color::from_rgb("base", &base, PRIMARY_BACKGROUND_FLAG),
                 Color::from_rgb("text", &[255; 3], PRIMARY_FOREGROUND_FLAG),
                 Color::from_rgb("muted", &base, SECONDARY_FOREGROUND_FLAG),
                 Color::from_rgb("surface", &[160; 3], SURFACE_FLAG),
+                Color::from_rgba("tint", &[0xcd, 0xd6, 0xf4, 0x80], SECONDARY_FOREGROUND_FLAG),
             ],
         );
+        variant
+            .contrast_map
+            .get_mut("base")
+            .expect("The base should have a contrast map")
+            .remove("tint");
         let theme = Theme::from("Palette", vec![variant]);
         let html = HomePage {
             theme: (&theme).into(),
@@ -280,9 +286,21 @@ mod tests {
         assert!(html.contains("met 3:1"));
         assert!(html.contains("-76.71"));
         assert!(html.contains("band 75"));
-        assert!(html.contains("below 3:1"));
-        assert!(html.contains("below Lc 15"));
         assert_eq!(html.matches("class=\"contrast-badge\"").count(), 4);
-        assert!(html.contains("Contrast unavailable"));
+
+        let muted_row = html
+            .split("<tr>")
+            .find(|row| row.contains("<code>#6c7a73</code>"))
+            .expect("The muted foreground should show its hex value");
+        assert!(muted_row.contains("<code>oklch(0.5657 0.0197 164.1944)</code>"));
+        assert!(muted_row.contains("below 3:1"));
+        assert!(muted_row.contains("below Lc 15"));
+
+        let tint_row = html
+            .split("<tr>")
+            .find(|row| row.contains("<code>#cdd6f480</code>"))
+            .expect("The translucent foreground should show its hex value with alpha");
+        assert!(tint_row.contains("<code>oklch(0.8787 0.0426 272.2767 / 50.20%)</code>"));
+        assert!(tint_row.contains("Contrast unavailable"));
     }
 }

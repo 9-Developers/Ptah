@@ -1,7 +1,9 @@
 <tr>
-  <th scope="row">
-    <span class="color-swatch" style="background-color: {{ css_color(color.rgb) }};" aria-hidden="true"></span>
+  <th scope="row" abbr="{{ color.name }}">
+    <span class="color-swatch" style="background-color: {{ color.rgb }};" aria-hidden="true"></span>
     {{ color.name }}
+    <div class="color-value">sRGB: <code>{{ color.rgb }}</code></div>
+    <div class="color-value">OKLCH: <code>{{ color.oklch }}</code></div>
   </th>
   {% if let Some(pair) = variant.background_contrast.get(color.name.as_str()) %}
     {% include "wcag.html" %}
