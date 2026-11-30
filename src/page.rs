@@ -283,13 +283,20 @@ mod tests {
         .render()
         .expect("The palette should render");
 
-        assert!(html.contains("4.50:1"));
-        assert!(html.contains("met 3:1"));
-        assert!(html.contains("-76.71"));
-        assert!(html.contains("band 75"));
-        assert_eq!(html.matches("class=\"contrast-badge\"").count(), 4);
+        let (before_table, table) = html
+            .split_once("<table")
+            .expect("The variant should have a foreground table");
+        assert!(before_table.contains("Background: base"));
+        assert!(before_table.contains("sRGB: <code>#6c7a73</code>"));
+        assert!(before_table.contains("OKLCH: <code>oklch(0.5657 0.0197 164.1944)</code>"));
 
-        let muted_row = html
+        assert!(table.contains("4.50:1"));
+        assert!(table.contains("met 3:1"));
+        assert!(table.contains("-76.71"));
+        assert!(table.contains("band 75"));
+        assert_eq!(table.matches("class=\"contrast-badge\"").count(), 4);
+
+        let muted_row = table
             .split("<tr>")
             .find(|row| row.contains("<code>#6c7a73</code>"))
             .expect("The muted foreground should show its hex value");
@@ -297,7 +304,7 @@ mod tests {
         assert!(muted_row.contains("below 3:1"));
         assert!(muted_row.contains("below Lc 15"));
 
-        let tint_row = html
+        let tint_row = table
             .split("<tr>")
             .find(|row| row.contains("<code>#cdd6f480</code>"))
             .expect("The translucent foreground should show its hex value with alpha");

@@ -76,6 +76,11 @@
     grid-row: variant-colors;
   }
 
+  .background-summary {
+    @apply mb-2;
+    @apply wrap-anywhere;
+  }
+
   .contrast-table {
     @apply w-full;
     @apply text-sm;
