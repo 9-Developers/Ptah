@@ -18,7 +18,7 @@ cargo run --locked
 
 Open <http://localhost:3004>.
 
-Each variant shows its primary background first, followed by an inset panel for
+Each variant shows its primary background first, followed by a panel for
 each secondary background. Compare the same foreground row across panels to see
 how its WCAG ratio and APCA score change. Background and foreground entries show
 the color name, sRGB hex, and CSS `oklch()` value, with alpha for translucent colors.

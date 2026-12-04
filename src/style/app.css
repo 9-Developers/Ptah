@@ -61,15 +61,14 @@
     @apply row-span-full;
 
     --content-padding: 2rem;
-    --panel-inset: 4px;
-    padding: var(--content-padding) var(--panel-inset) var(--panel-inset);
+    padding-top: var(--content-padding);
     background: var(--variant-bg);
     color: var(--variant-fg);
   }
 
   .theme-variant > :is(h1, h2),
   .background-panel {
-    padding-inline: calc(var(--content-padding) - var(--panel-inset));
+    padding-inline: var(--content-padding);
   }
 
   .theme-variant > h2 {
@@ -80,7 +79,6 @@
     @apply flex;
     @apply flex-col;
 
-    gap: var(--panel-inset);
     grid-row: variant-colors;
   }
 
@@ -91,7 +89,7 @@
   .primary-background {
     @apply grow;
 
-    padding-bottom: calc(var(--content-padding) - var(--panel-inset));
+    padding-bottom: var(--content-padding);
   }
 
   .secondary-background {
