@@ -3,10 +3,57 @@
   "$id": "https://git.9dev.tech/9-Developers/Ptah/raw/branch/main/schema/theme.json",
   "title": "Ptah theme specification",
   "$defs": {
+    "alphaPercent": {
+      "description": "Opacity as a percentage. Omit for fully opaque.",
+      "type": "number",
+      "maximum": 100,
+      "minimum": 0
+    },
+    "byte": {
+      "description": "Integer from 0 to 255 (single byte value)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
     "color": {
       "description": "Theme color",
       "type": "object",
+      "additionalProperties": false,
       "properties": {
+        "hex": {
+          "type": "string",
+          "description": "sRGB color in #RRGGBB or #RRGGBBAA form.",
+          "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"
+        },
+        "hsl": {
+          "description": "HSL color definition",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "h": {
+              "description": "Hue",
+              "type": "number",
+              "maximum": 360,
+              "minimum": 0
+            },
+            "s": {
+              "description": "Saturation",
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0
+            },
+            "l": {
+              "description": "Lightness",
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0
+            },
+            "a": {
+              "$ref": "#/$defs/alphaPercent"
+            }
+          },
+          "required": ["h", "s", "l"]
+        },
         "name": {
           "description": "Color name (E.g., Base)",
           "$ref": "#/$defs/name"
@@ -14,6 +61,7 @@
         "oklch": {
           "description": "OKLCH color definition",
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "l": {
               "description": "Perceived lightness",
@@ -34,45 +82,50 @@
               "minimum": 0
             },
             "a": {
-              "description": "Alpha (opacity)",
-              "type": "number",
-              "maximum": 100,
-              "minimum": 0
+              "$ref": "#/$defs/alphaPercent"
             }
           },
           "required": ["l", "c", "h"]
         },
         "rgb": {
-          "description": "sRGB hexadecimal color definition",
+          "description": "sRGB color with integer channels from 0 to 255 and optional percentage opacity",
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "r": {
               "description": "Red value",
-              "$ref": "#/$defs/hexByte"
+              "$ref": "#/$defs/byte"
             },
             "g": {
               "description": "Green value",
-              "$ref": "#/$defs/hexByte"
+              "$ref": "#/$defs/byte"
             },
             "b": {
               "description": "Blue value",
-              "$ref": "#/$defs/hexByte"
+              "$ref": "#/$defs/byte"
             },
             "a": {
-              "description": "Alpha (opacity)",
-              "$ref": "#/$defs/hexByte"
+              "$ref": "#/$defs/alphaPercent"
             }
           },
           "required": ["r", "g", "b"]
         }
       },
-      "required": ["name", "oklch", "rgb"]
-    },
-    "hexByte": {
-      "description": "Hexadecimal value",
-      "type": "integer",
-      "maximum": 255,
-      "minimum": 0
+      "required": ["name"],
+      "anyOf": [
+        {
+          "required": ["hex"]
+        },
+        {
+          "required": ["hsl"]
+        },
+        {
+          "required": ["oklch"]
+        },
+        {
+          "required": ["rgb"]
+        }
+      ]
     },
     "name": {
       "type": "string",
@@ -81,6 +134,7 @@
     "variant": {
       "description": "Theme variant (E.g., Light, Dark)",
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "name": {
           "description": "Variant name (E.g., Mocha)",
@@ -109,6 +163,7 @@
     },
     {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "name": {
           "description": "Theme name (E.g., Catppuccin)",
@@ -117,10 +172,11 @@
         "variants": {
           "description": "Theme variants (E.g., Light, Dark)",
           "type": "array",
-          "items": { "$ref": "#/$defs/variant" }
+          "items": { "$ref": "#/$defs/variant" },
+          "minItems": 1
         }
       },
-      "required": ["name"]
+      "required": ["name", "variants"]
     }
   ]
 }
