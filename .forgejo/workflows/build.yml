@@ -10,7 +10,7 @@ on:
 jobs:
   rust:
     name: Build
-    runs-on: ci-rust
+    runs-on: rust/freebsd/amd64
     timeout-minutes: 20
     steps:
       - name: Install build tools

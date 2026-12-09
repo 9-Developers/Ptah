@@ -8,7 +8,7 @@ on:
 jobs:
   validate:
     name: Validate release
-    runs-on: ci-node-24
+    runs-on: node-24/freebsd/amd64
     timeout-minutes: 5
     steps:
       - name: Check out repository
@@ -39,13 +39,11 @@ jobs:
   security:
     needs: validate
     uses: ./.forgejo/workflows/security.yml
-    secrets:
-      SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
   release:
     name: Create release
     needs: validate
-    runs-on: node-24
+    runs-on: node-24/trixie/amd64
     timeout-minutes: 5
     steps:
       - name: Install release prerequisites
