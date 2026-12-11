@@ -1,6 +1,6 @@
 # Intent: Color scheme creator
 
-Status: draft
+Status: accepted
 Linear: P-9DEV-12
 Repos: Ptah
 
