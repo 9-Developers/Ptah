@@ -2,7 +2,7 @@
 
 use std::fmt::Display;
 
-use crate::theme::{Color, Rgb};
+use crate::colorscheme::{Color, Rgb};
 
 /* ********************************************************************************************** *
  *                                             Types                                              *

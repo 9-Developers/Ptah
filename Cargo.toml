@@ -28,6 +28,7 @@ pedantic = { level = "warn", priority = -1 }
 too_many_arguments = "allow"
 unused_async = "allow"
 unwrap_used = "deny"
+wildcard_imports = "allow"
 
 [lints.rust]
 unsafe_code = "forbid"

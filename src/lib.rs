@@ -6,8 +6,10 @@ use std::{
     process::{ExitCode, Termination},
 };
 
-pub mod page;
-pub mod theme;
+pub mod colorscheme;
+pub mod compiler;
+pub mod contrast;
+pub mod viewer;
 
 /* ********************************************************************************************** *
  *                                             Types                                              *
