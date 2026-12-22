@@ -1,22 +1,57 @@
 //! Theme color definitions.
 
-use std::fmt;
+use std::{error::Error, fmt};
+
+/* ********************************************************************************************** *
+ *                                           Constants                                            *
+ * ********************************************************************************************** */
+
+/// How far a linear sRGB channel may be outside [0, 1] and still count as in gamut.
+///
+/// Rounding OKLCH to four decimals, as [`Oklch::from`] does, moves some sRGB colors out of gamut by
+/// up to 0.00044.
+const GAMUT_TOLERANCE: f64 = 0.0005;
 
 /* ********************************************************************************************** *
  *                                             Types                                              *
  * ********************************************************************************************** */
 
 /// Theme variant color definition.
+///
+/// Every format describes the same color: setting one updates the others.
 #[derive(Debug, PartialEq)]
 pub struct Color {
     /// Color name (red, error text, THE BLOOD OF THE OLD GODS, etc.).
-    pub name: String,
+    name: String,
     /// OKLCH formatted color definition.
-    pub oklch: Oklch,
+    oklch: Oklch,
     /// RGB hexadecimal formatted color definition.
-    pub rgb: Rgb,
+    rgb: Rgb,
     /// HSL color definition.
-    pub hsl: Hsl,
+    hsl: Hsl,
+}
+
+/// Reasons a color is invalid.
+#[derive(Debug, PartialEq)]
+pub enum ColorError {
+    /// The color cannot be displayed in sRGB.
+    OutOfGamut {
+        /// Color name.
+        name: String,
+        /// Color definition.
+        oklch: Oklch,
+    },
+    /// A component is not a number that its notation allows.
+    OutOfRange {
+        /// Color name.
+        name: String,
+        /// Component name.
+        component: &'static str,
+        /// Component value.
+        value: f64,
+        /// Highest value allowed. The lowest is always 0.
+        max: f64,
+    },
 }
 
 /// Hsl color definition.
@@ -63,76 +98,331 @@ pub struct Rgb {
  * ********************************************************************************************** */
 
 impl Color {
-    #[must_use]
-    pub fn from_oklch(name: &str, oklch: &[f64; 3]) -> Self {
-        let oklch = Oklch::from(oklch);
-        let rgb = Rgb::from(&oklch);
-
-        Self {
-            name: name.to_string(),
-            oklch,
-            rgb,
-            hsl: Hsl {
-                h: 0.,
-                s: 0.,
-                l: 0.,
-                a: 0.,
-            },
-        }
+    /// Create an opaque color from HSL hue, saturation, and lightness.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a component is out of range.
+    pub fn from_hsl(name: &str, hsl: &[f64; 3]) -> Result<Self, ColorError> {
+        Self::new_hsl(name, Hsl::from(hsl))
     }
 
-    #[must_use]
-    pub fn from_oklcha(name: &str, oklch: &[f64; 4]) -> Self {
-        let oklch = Oklch::from(oklch);
-        let rgb = Rgb::from(&oklch);
-
-        Self {
-            name: name.to_string(),
-            oklch,
-            rgb,
-            hsl: Hsl {
-                h: 0.,
-                s: 0.,
-                l: 0.,
-                a: 0.,
-            },
-        }
+    /// Create a color from HSL hue, saturation, lightness, and alpha.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a component is out of range.
+    pub fn from_hsla(name: &str, hsl: &[f64; 4]) -> Result<Self, ColorError> {
+        Self::new_hsl(name, Hsl::from(hsl))
     }
 
+    /// Create an opaque color from OKLCH lightness, chroma, and hue.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a component is out of range or the color is outside the sRGB gamut.
+    pub fn from_oklch(name: &str, oklch: &[f64; 3]) -> Result<Self, ColorError> {
+        Self::new_oklch(name, Oklch::from(oklch))
+    }
+
+    /// Create a color from OKLCH lightness, chroma, hue, and alpha.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a component is out of range or the color is outside the sRGB gamut.
+    pub fn from_oklcha(name: &str, oklch: &[f64; 4]) -> Result<Self, ColorError> {
+        Self::new_oklch(name, Oklch::from(oklch))
+    }
+
+    /// Create an opaque color from red, green, and blue.
     #[must_use]
     pub fn from_rgb(name: &str, rgb: &[u8; 3]) -> Self {
-        let rgb = Rgb::from(rgb);
-        let oklch = Oklch::from(&rgb);
-
-        Self {
-            name: name.to_string(),
-            oklch,
-            rgb,
-            hsl: Hsl {
-                h: 0.,
-                s: 0.,
-                l: 0.,
-                a: 0.,
-            },
-        }
+        Self::new_rgb(name, Rgb::from(rgb))
     }
 
+    /// Create a color from red, green, blue, and alpha.
     #[must_use]
     pub fn from_rgba(name: &str, rgb: &[u8; 4]) -> Self {
-        let rgb = Rgb::from(rgb);
+        Self::new_rgb(name, Rgb::from(rgb))
+    }
+
+    /// Color name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// HSL color definition.
+    #[must_use]
+    pub const fn hsl(&self) -> &Hsl {
+        &self.hsl
+    }
+
+    /// OKLCH color definition.
+    #[must_use]
+    pub const fn oklch(&self) -> &Oklch {
+        &self.oklch
+    }
+
+    /// RGB color definition.
+    #[must_use]
+    pub const fn rgb(&self) -> &Rgb {
+        &self.rgb
+    }
+
+    /// Rename the color.
+    pub fn set_name(&mut self, name: &str) {
+        self.name = name.to_string();
+    }
+
+    /// Change the color in every format.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error, and leaves the color unchanged, if a component is out of range.
+    pub fn set_hsl(&mut self, hsl: Hsl) -> Result<(), ColorError> {
+        *self = Self::new_hsl(&self.name, hsl)?;
+        Ok(())
+    }
+
+    /// Change the color in every format.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error, and leaves the color unchanged, if a component is out of range or the
+    /// color is outside the sRGB gamut.
+    pub fn set_oklch(&mut self, oklch: Oklch) -> Result<(), ColorError> {
+        *self = Self::new_oklch(&self.name, oklch)?;
+        Ok(())
+    }
+
+    /// Change the color in every format.
+    pub fn set_rgb(&mut self, rgb: Rgb) {
+        *self = Self::new_rgb(&self.name, rgb);
+    }
+
+    fn new_hsl(name: &str, hsl: Hsl) -> Result<Self, ColorError> {
+        validate_components(
+            name,
+            [
+                ("hue", hsl.h, 360.),
+                ("saturation", hsl.s, 100.),
+                ("lightness", hsl.l, 100.),
+                ("alpha", hsl.a, 100.),
+            ],
+        )?;
+
+        let rgb = Rgb::from(&hsl);
         let oklch = Oklch::from(&rgb);
+
+        Ok(Self {
+            name: name.to_string(),
+            oklch,
+            rgb,
+            hsl,
+        })
+    }
+
+    fn new_oklch(name: &str, oklch: Oklch) -> Result<Self, ColorError> {
+        // The gamut check limits chroma further, by lightness and hue.
+        validate_components(
+            name,
+            [
+                ("lightness", oklch.l, 1.),
+                ("chroma", oklch.c, 1.),
+                ("hue", oklch.h, 360.),
+                ("alpha", oklch.a, 100.),
+            ],
+        )?;
+        if !oklch.is_in_srgb_gamut() {
+            return Err(ColorError::OutOfGamut {
+                name: name.to_string(),
+                oklch,
+            });
+        }
+
+        let rgb = Rgb::from(&oklch);
+        let hsl = Hsl::from(&rgb);
+
+        Ok(Self {
+            name: name.to_string(),
+            oklch,
+            rgb,
+            hsl,
+        })
+    }
+
+    fn new_rgb(name: &str, rgb: Rgb) -> Self {
+        let oklch = Oklch::from(&rgb);
+        let hsl = Hsl::from(&rgb);
 
         Self {
             name: name.to_string(),
             oklch,
             rgb,
-            hsl: Hsl {
-                h: 0.,
-                s: 0.,
-                l: 0.,
-                a: 0.,
-            },
+            hsl,
         }
+    }
+}
+
+impl fmt::Display for ColorError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::OutOfGamut { name, oklch } => {
+                write!(f, "color \"{name}\" is outside the sRGB gamut: {oklch}")
+            }
+            Self::OutOfRange {
+                name,
+                component,
+                value,
+                max,
+            } => write!(
+                f,
+                "color \"{name}\" has {component} {value}, which is not between 0 and {max}"
+            ),
+        }
+    }
+}
+
+impl Error for ColorError {}
+
+impl From<&[f64; 3]> for Hsl {
+    fn from(value: &[f64; 3]) -> Self {
+        Self {
+            h: value[0],
+            s: value[1],
+            l: value[2],
+            a: 100.,
+        }
+    }
+}
+
+impl From<[f64; 3]> for Hsl {
+    fn from(value: [f64; 3]) -> Self {
+        Self::from(&value)
+    }
+}
+
+impl From<&[f64; 4]> for Hsl {
+    fn from(value: &[f64; 4]) -> Self {
+        Self {
+            h: value[0],
+            s: value[1],
+            l: value[2],
+            a: value[3],
+        }
+    }
+}
+
+impl From<[f64; 4]> for Hsl {
+    fn from(value: [f64; 4]) -> Self {
+        Self::from(&value)
+    }
+}
+
+impl fmt::Display for Hsl {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "hsl({:.4} {:.4}% {:.4}%", self.h, self.s, self.l)?;
+        if self.a < 100.0 {
+            write!(f, " / {:.2}%", self.a)?;
+        }
+        f.write_str(")")
+    }
+}
+
+impl From<&Rgb> for Hsl {
+    #[allow(clippy::many_single_char_names)]
+    fn from(value: &Rgb) -> Self {
+        let r = f64::from(value.r) / 255.;
+        let g = f64::from(value.g) / 255.;
+        let b = f64::from(value.b) / 255.;
+
+        let max = r.max(g).max(b);
+        let min = r.min(g).min(b);
+        let chroma = max - min;
+        let l = f64::midpoint(max, min);
+
+        // Compare the integer channels so grays never reach the divisions below.
+        let (h, s) = if value.r == value.g && value.g == value.b {
+            (0., 0.)
+        } else {
+            let sector = if value.r >= value.g && value.r >= value.b {
+                (g - b) / chroma
+            } else if value.g >= value.b {
+                (b - r) / chroma + 2.
+            } else {
+                (r - g) / chroma + 4.
+            };
+
+            (
+                (sector * 60.).rem_euclid(360.),
+                chroma / (1. - 2.0_f64.mul_add(l, -1.).abs()),
+            )
+        };
+
+        Self {
+            h: (h * 10_000.).round() / 10_000.,
+            s: (s * 1_000_000.).round() / 10_000.,
+            l: (l * 1_000_000.).round() / 10_000.,
+            a: f64::from(value.a) / 255. * 100.,
+        }
+    }
+}
+
+impl From<Rgb> for Hsl {
+    fn from(value: Rgb) -> Self {
+        Self::from(&value)
+    }
+}
+
+impl Oklch {
+    /// Whether sRGB can display this color, within [`GAMUT_TOLERANCE`].
+    fn is_in_srgb_gamut(&self) -> bool {
+        self.to_linear_srgb()
+            .iter()
+            .all(|channel| (-GAMUT_TOLERANCE..=1. + GAMUT_TOLERANCE).contains(channel))
+    }
+
+    /// Convert to linear sRGB channels, which are outside [0, 1] for colors outside the gamut.
+    #[allow(clippy::many_single_char_names)]
+    fn to_linear_srgb(&self) -> [f64; 3] {
+        let (sin_h, cos_h): (f64, f64) = self.h.to_radians().sin_cos();
+        let a: f64 = self.c * cos_h;
+        let b: f64 = self.c * sin_h;
+
+        let l = 0.999_999_998_450_519_8_f64
+            .mul_add(
+                self.l,
+                0.396_337_792_173_767_86_f64.mul_add(a, 0.215_803_758_060_758_8 * b),
+            )
+            .powi(3);
+        let m = 1.000_000_008_881_760_9_f64
+            .mul_add(
+                self.l,
+                (-0.105_561_342_323_656_35_f64).mul_add(a, -0.063_854_174_771_705_91 * b),
+            )
+            .powi(3);
+        let s = 1.000_000_054_672_410_8_f64
+            .mul_add(
+                self.l,
+                (-0.089_484_182_094_965_75_f64).mul_add(a, -1.291_485_537_864_091_7 * b),
+            )
+            .powi(3);
+
+        let r = 4.076_741_661_347_994_f64.mul_add(
+            l,
+            (-3.307_711_590_408_193_3_f64).mul_add(m, 0.230_969_928_729_427_9 * s),
+        );
+        let g = (-1.268_438_004_092_176_f64).mul_add(
+            l,
+            2.609_757_400_663_371_5_f64.mul_add(m, -0.341_319_396_310_219_6 * s),
+        );
+        let b = (-0.004_196_086_541_837_109_f64).mul_add(
+            l,
+            (-0.703_418_614_459_449_6_f64).mul_add(m, 1.707_614_700_930_944_8 * s),
+        );
+
+        [r, g, b]
     }
 }
 
@@ -142,7 +432,7 @@ impl From<&[f64; 3]> for Oklch {
             l: value[0],
             c: value[1],
             h: value[2],
-            a: 1.,
+            a: 100.,
         }
     }
 }
@@ -242,6 +532,30 @@ impl From<Rgb> for Oklch {
     }
 }
 
+impl Rgb {
+    /// Blend this color over a background, in 8-bit sRGB.
+    ///
+    /// The background is treated as opaque; if it is translucent, blend it over its own
+    /// backdrop first.
+    #[must_use]
+    pub fn blend_over(&self, background: &Self) -> Self {
+        let alpha = f64::from(self.a) / 255.;
+        #[allow(clippy::cast_possible_truncation)]
+        #[allow(clippy::cast_sign_loss)]
+        let blend = |foreground: u8, background: u8| {
+            let base = f64::from(background);
+            alpha.mul_add(f64::from(foreground) - base, base).round() as u8
+        };
+
+        Self {
+            r: blend(self.r, background.r),
+            g: blend(self.g, background.g),
+            b: blend(self.b, background.b),
+            a: u8::MAX,
+        }
+    }
+}
+
 impl From<&[u8; 3]> for Rgb {
     fn from(value: &[u8; 3]) -> Self {
         Self {
@@ -288,44 +602,39 @@ impl fmt::Display for Rgb {
 
 #[allow(clippy::cast_possible_truncation)]
 #[allow(clippy::cast_sign_loss)]
+impl From<&Hsl> for Rgb {
+    fn from(value: &Hsl) -> Self {
+        let saturation = (value.s / 100.).clamp(0., 1.);
+        let lightness = (value.l / 100.).clamp(0., 1.);
+        let amplitude = saturation * lightness.min(1. - lightness);
+        // CSS Color 4 HSL to sRGB; `offset` selects the channel.
+        let channel = |offset: f64| {
+            let k = (offset + value.h / 30.).rem_euclid(12.);
+            let color = amplitude.mul_add(-(k - 3.).min(9. - k).clamp(-1., 1.), lightness);
+            (color * 255.).round() as u8
+        };
+
+        Self {
+            r: channel(0.),
+            g: channel(8.),
+            b: channel(4.),
+            a: ((value.a / 100.0).clamp(0.0, 1.0) * 255.0).round() as u8,
+        }
+    }
+}
+
+impl From<Hsl> for Rgb {
+    fn from(value: Hsl) -> Self {
+        Self::from(&value)
+    }
+}
+
+#[allow(clippy::cast_possible_truncation)]
+#[allow(clippy::cast_sign_loss)]
 impl From<&Oklch> for Rgb {
-    #[allow(clippy::many_single_char_names)]
+    /// Clips channels outside the sRGB gamut. [`Color::from_oklch`] rejects them instead.
     fn from(value: &Oklch) -> Self {
-        let (sin_h, cos_h): (f64, f64) = value.h.to_radians().sin_cos();
-        let a: f64 = value.c * cos_h;
-        let b: f64 = value.c * sin_h;
-
-        let l = 0.999_999_998_450_519_8_f64
-            .mul_add(
-                value.l,
-                0.396_337_792_173_767_86_f64.mul_add(a, 0.215_803_758_060_758_8 * b),
-            )
-            .powi(3);
-        let m = 1.000_000_008_881_760_9_f64
-            .mul_add(
-                value.l,
-                (-0.105_561_342_323_656_35_f64).mul_add(a, -0.063_854_174_771_705_91 * b),
-            )
-            .powi(3);
-        let s = 1.000_000_054_672_410_8_f64
-            .mul_add(
-                value.l,
-                (-0.089_484_182_094_965_75_f64).mul_add(a, -1.291_485_537_864_091_7 * b),
-            )
-            .powi(3);
-
-        let r = 4.076_741_661_347_994_f64.mul_add(
-            l,
-            (-3.307_711_590_408_193_3_f64).mul_add(m, 0.230_969_928_729_427_9 * s),
-        );
-        let g = (-1.268_438_004_092_176_f64).mul_add(
-            l,
-            2.609_757_400_663_371_5_f64.mul_add(m, -0.341_319_396_310_219_6 * s),
-        );
-        let b = (-0.004_196_086_541_837_109_f64).mul_add(
-            l,
-            (-0.703_418_614_459_449_6_f64).mul_add(m, 1.707_614_700_930_944_8 * s),
-        );
+        let [r, g, b] = value.to_linear_srgb();
 
         Self {
             r: linear_to_srgb(r),
@@ -345,6 +654,26 @@ impl From<Oklch> for Rgb {
 /* ********************************************************************************************** *
  *                                       Private functions                                        *
  * ********************************************************************************************** */
+
+/// Check that each component, given as its name, value, and highest value, is in range.
+fn validate_components(
+    name: &str,
+    components: [(&'static str, f64, f64); 4],
+) -> Result<(), ColorError> {
+    for (component, value, max) in components {
+        // Also false for NaN.
+        if !(0. ..=max).contains(&value) {
+            return Err(ColorError::OutOfRange {
+                name: name.to_string(),
+                component,
+                value,
+                max,
+            });
+        }
+    }
+
+    Ok(())
+}
 
 #[inline]
 fn srgb_to_linear(color: u8) -> f64 {
@@ -379,6 +708,67 @@ fn linear_to_srgb(color: f64) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn GIVEN_reference_colors_WHEN_Hsl_from_sRGB_THEN_returns_correct_value() {
+        let cases = [
+            ([0x00, 0x00, 0x00], [0., 0., 0.]),
+            ([0xff, 0xff, 0xff], [0., 0., 100.]),
+            ([0x80, 0x80, 0x80], [0., 0., 50.1961]),
+            ([0xff, 0x00, 0x00], [0., 100., 50.]),
+            ([0x00, 0xff, 0x00], [120., 100., 50.]),
+            ([0x00, 0x00, 0xff], [240., 100., 50.]),
+            // Red is the largest channel and blue exceeds green, so the hue wraps past 0.
+            ([0xff, 0x00, 0x80], [329.8824, 100., 50.]),
+            // Catppuccin Mocha base.
+            ([0x1e, 0x1e, 0x2e], [240., 21.0526, 14.9020]),
+        ];
+        for (rgb, hsl) in cases {
+            assert_eq!(Hsl::from(Rgb::from(rgb)), Hsl::from(hsl), "{rgb:?}");
+        }
+    }
+
+    #[test]
+    fn GIVEN_sRGB_colors_WHEN_converted_through_Hsl_THEN_round_trips() {
+        for r in (0..=255).step_by(15) {
+            for g in (0..=255).step_by(15) {
+                for b in (0..=255).step_by(15) {
+                    let rgb = Rgb::from([r, g, b, r]);
+                    assert_eq!(Rgb::from(Hsl::from(&rgb)), rgb);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn GIVEN_any_notation_WHEN_Color_created_THEN_all_formats_agree() {
+        let red = Rgb::from([0xff, 0x00, 0x00]);
+        let colors = [
+            Color::from_rgb("Red", &[0xff, 0x00, 0x00]),
+            Color::from_hsl("Red", &[0., 100., 50.]).expect("Red is in range"),
+            Color::from_oklch("Red", &[0.628, 0.2577, 29.2339]).expect("Red is in gamut"),
+        ];
+        for color in colors {
+            assert_eq!(color.rgb, red, "{color:?}");
+            assert_eq!(color.hsl, Hsl::from(&red), "{color:?}");
+            assert!((color.oklch.l - 0.628).abs() < 0.001, "{color:?}");
+            assert!((color.oklch.a - 100.).abs() < f64::EPSILON, "{color:?}");
+        }
+    }
+
+    #[test]
+    fn GIVEN_translucent_color_WHEN_created_THEN_alpha_is_a_percentage() {
+        let colors = [
+            Color::from_hsla("Hover", &[0., 100., 50., 20.]).expect("Red is in range"),
+            Color::from_oklcha("Hover", &[0.628, 0.2577, 29.2339, 20.]).expect("Red is in gamut"),
+            Color::from_rgba("Hover", &[0xff, 0x00, 0x00, 51]),
+        ];
+        for color in colors {
+            assert_eq!(color.rgb.a, 51, "{color:?}");
+            assert!((color.hsl.a - 20.).abs() < 1e-9, "{color:?}");
+            assert!((color.oklch.a - 20.).abs() < 1e-9, "{color:?}");
+        }
+    }
 
     #[test]
     fn GIVEN_catppuccin_base_WHEN_Oklch_from_sRGB_THEN_returns_correct_value() {
@@ -1128,5 +1518,96 @@ mod tests {
 
         // Then
         assert_eq!(actual, expected, "RGB should convert to OKLCH");
+    }
+
+    #[test]
+    fn GIVEN_color_outside_sRGB_WHEN_created_from_oklch_THEN_returns_error() {
+        let cases = [
+            // Display P3 green.
+            [0.8486, 0.3685, 145.6449],
+            // Slightly more chroma than sRGB red.
+            [0.628, 0.262, 29.2339],
+            // As light as white, but not neutral.
+            [1., 0.01, 0.],
+        ];
+        for [l, c, h] in cases {
+            for actual in [
+                Color::from_oklch("Vivid", &[l, c, h]),
+                Color::from_oklcha("Vivid", &[l, c, h, 50.]),
+            ] {
+                assert!(
+                    matches!(&actual, Err(ColorError::OutOfGamut { name, .. }) if name == "Vivid"),
+                    "{actual:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn GIVEN_sRGB_color_WHEN_created_from_its_oklch_THEN_is_in_gamut() {
+        let accepts = |rgb: [u8; 3]| {
+            let Oklch { l, c, h, .. } = Oklch::from(Rgb::from(rgb));
+            let actual = Color::from_oklch("Boundary", &[l, c, h]);
+            assert!(actual.is_ok(), "{rgb:?}: {actual:?}");
+        };
+
+        // The sRGB color that rounding moves furthest out of gamut.
+        accepts([252, 253, 255]);
+        for r in (0..=255).step_by(15) {
+            for g in (0..=255).step_by(15) {
+                for b in (0..=255).step_by(15) {
+                    accepts([r, g, b]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn GIVEN_component_out_of_range_WHEN_created_THEN_returns_error() {
+        let cases = [
+            (Color::from_hsla("Bad", &[361., 0., 0., 0.]), "hue"),
+            (Color::from_hsla("Bad", &[0., 150., 0., 0.]), "saturation"),
+            (Color::from_hsla("Bad", &[0., 0., -1., 0.]), "lightness"),
+            (Color::from_hsla("Bad", &[0., 0., 0., 150.]), "alpha"),
+            (Color::from_hsl("Bad", &[f64::NAN, 0., 0.]), "hue"),
+            (Color::from_oklcha("Bad", &[1.001, 0., 0., 0.]), "lightness"),
+            (Color::from_oklcha("Bad", &[0.5, -0.1, 0., 0.]), "chroma"),
+            (Color::from_oklcha("Bad", &[0.5, 0., -1., 0.]), "hue"),
+            (Color::from_oklcha("Bad", &[0.5, 0., 0., f64::NAN]), "alpha"),
+        ];
+        for (actual, expected) in cases {
+            assert!(
+                matches!(&actual, Err(ColorError::OutOfRange { component, .. }) if *component == expected),
+                "{expected}: {actual:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn GIVEN_color_WHEN_any_format_set_THEN_all_formats_change() {
+        let blue = Color::from_rgb("Accent", &[0, 0, 0xff]);
+        let mut color = Color::from_rgb("Accent", &[0xff, 0, 0]);
+
+        color.set_rgb(Rgb::from([0, 0, 0xff]));
+        assert_eq!(color, blue);
+
+        color
+            .set_hsl(Hsl::from([120., 100., 50.]))
+            .expect("Green is in range");
+        assert_eq!(color, Color::from_rgb("Accent", &[0, 0xff, 0]));
+
+        color
+            .set_oklch(Oklch::from(Rgb::from([0, 0, 0xff])))
+            .expect("Blue is in gamut");
+        assert_eq!(color, blue);
+    }
+
+    #[test]
+    fn GIVEN_invalid_value_WHEN_set_THEN_color_is_unchanged() {
+        let mut color = Color::from_rgb("Accent", &[0xff, 0, 0]);
+
+        assert!(color.set_hsl(Hsl::from([0., 101., 50.])).is_err());
+        assert!(color.set_oklch(Oklch::from([0.7, 0.3, 150.])).is_err());
+        assert_eq!(color, Color::from_rgb("Accent", &[0xff, 0, 0]));
     }
 }

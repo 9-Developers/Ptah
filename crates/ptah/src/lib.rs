@@ -10,18 +10,33 @@ pub mod colorscheme;
 pub mod compiler;
 pub mod contrast;
 
+use colorscheme::{ColorError, ColorSchemeError};
+
 /* ********************************************************************************************** *
  *                                             Types                                              *
  * ********************************************************************************************** */
 
 #[derive(Debug)]
 pub enum Error {
+    Color(ColorError),
+    /// Every problem found in a color scheme.
+    ColorScheme(Vec<ColorSchemeError>),
     System(io::Error),
 }
 
 impl Display for Error {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Color(error) => error.fmt(f),
+            Self::ColorScheme(errors) => {
+                for (index, error) in errors.iter().enumerate() {
+                    if index > 0 {
+                        f.write_str("\n")?;
+                    }
+                    error.fmt(f)?;
+                }
+                Ok(())
+            }
             Self::System(error) => f.write_str(&error.to_string()),
         }
     }
@@ -30,8 +45,23 @@ impl Display for Error {
 impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
+            Self::Color(error) => Some(error),
+            // Displayed in full above, since there can be more than one.
+            Self::ColorScheme(_) => None,
             Self::System(error) => Some(error),
         }
+    }
+}
+
+impl From<ColorError> for Error {
+    fn from(value: ColorError) -> Self {
+        Self::Color(value)
+    }
+}
+
+impl From<Vec<ColorSchemeError>> for Error {
+    fn from(value: Vec<ColorSchemeError>) -> Self {
+        Self::ColorScheme(value)
     }
 }
 
@@ -44,7 +74,7 @@ impl From<io::Error> for Error {
 impl Termination for Error {
     fn report(self) -> std::process::ExitCode {
         match self {
-            Self::System(_) => ExitCode::from(1),
+            Self::Color(_) | Self::ColorScheme(_) | Self::System(_) => ExitCode::from(1),
         }
     }
 }

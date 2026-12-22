@@ -18,6 +18,23 @@ pub struct Apca {
     pub contrast: f64,
 }
 
+/// APCA Lc bands that a color scheme can claim.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ApcaBand {
+    /// Lc 15 or higher.
+    Lc15,
+    /// Lc 30 or higher.
+    Lc30,
+    /// Lc 45 or higher.
+    Lc45,
+    /// Lc 60 or higher.
+    Lc60,
+    /// Lc 75 or higher.
+    Lc75,
+    /// Lc 90 or higher.
+    Lc90,
+}
+
 /// APCA contrast thresholds.
 ///
 /// [APCA use-case bands](https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell.html).
@@ -46,7 +63,7 @@ pub enum ApcaContrastClass {
 impl Apca {
     #[must_use]
     pub fn from_color(foreground: &Color, background: &Color) -> Self {
-        Self::from_rgb(&foreground.rgb, &background.rgb)
+        Self::from_rgb(foreground.rgb(), background.rgb())
     }
 
     /// Calculate the signed APCA lightness contrast of `foreground` on `background`.
@@ -66,16 +83,9 @@ impl Apca {
     /// ```
     #[must_use]
     pub fn from_rgb(foreground: &Rgb, background: &Rgb) -> Self {
-        let alpha = f64::from(foreground.a) / 255.;
-        let blend = |text_channel: u8, background_channel: u8| {
-            let base = f64::from(background_channel);
-            alpha.mul_add(f64::from(text_channel) - base, base).round()
-        };
-        let text_y = soft_clamped_luminance(
-            blend(foreground.r, background.r),
-            blend(foreground.g, background.g),
-            blend(foreground.b, background.b),
-        );
+        let text = foreground.blend_over(background);
+        let text_y =
+            soft_clamped_luminance(f64::from(text.r), f64::from(text.g), f64::from(text.b));
         let background_y = soft_clamped_luminance(
             f64::from(background.r),
             f64::from(background.g),

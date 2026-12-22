@@ -17,6 +17,17 @@ pub struct Wcag {
     pub contrast: f64,
 }
 
+/// WCAG conformance levels that a color scheme can claim.
+///
+/// The contrast a level needs depends on the [`Usage`](crate::colorscheme::Usage).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WcagLevel {
+    /// Level AA.
+    AA,
+    /// Level AAA.
+    AAA,
+}
+
 /// WCAG contrast classes.
 #[derive(Debug, Eq, PartialEq)]
 pub enum WcagContrastClass {
@@ -37,20 +48,25 @@ pub enum WcagContrastClass {
 impl Wcag {
     /// Calculate WCAG contrast ratio from theme color.
     #[must_use]
-    pub fn from_color(color1: &Color, color2: &Color) -> Self {
-        Self::from_rgb(&color1.rgb, &color2.rgb)
+    pub fn from_color(foreground: &Color, background: &Color) -> Self {
+        Self::from_rgb(foreground.rgb(), background.rgb())
     }
 
-    /// Calculate WCAG contrast ratio from RGB.
+    /// Calculate the WCAG contrast ratio of `foreground` on `background`.
+    ///
+    /// A translucent foreground is blended in 8-bit sRGB before measuring contrast. The
+    /// background is treated as opaque; if it is translucent, blend it over its backdrop first.
     #[must_use]
-    pub fn from_rgb(color1: &Rgb, color2: &Rgb) -> Self {
+    pub fn from_rgb(foreground: &Rgb, background: &Rgb) -> Self {
+        let foreground = foreground.blend_over(background);
+
         // Normalize RGB
-        let r1_srgb: f64 = f64::from(color1.r) / 255.;
-        let g1_srgb: f64 = f64::from(color1.g) / 255.;
-        let b1_srgb: f64 = f64::from(color1.b) / 255.;
-        let r2_srgb: f64 = f64::from(color2.r) / 255.;
-        let g2_srgb: f64 = f64::from(color2.g) / 255.;
-        let b2_srgb: f64 = f64::from(color2.b) / 255.;
+        let r1_srgb: f64 = f64::from(foreground.r) / 255.;
+        let g1_srgb: f64 = f64::from(foreground.g) / 255.;
+        let b1_srgb: f64 = f64::from(foreground.b) / 255.;
+        let r2_srgb: f64 = f64::from(background.r) / 255.;
+        let g2_srgb: f64 = f64::from(background.g) / 255.;
+        let b2_srgb: f64 = f64::from(background.b) / 255.;
 
         // Transform RGB
         let r1 = transform(r1_srgb);
@@ -159,6 +175,18 @@ mod tests {
                 );
                 assert_eq!(actual.class, class);
             }
+        }
+    }
+
+    #[test]
+    fn GIVEN_translucent_foreground_WHEN_measured_THEN_contrast_matches_blended_color() {
+        let background = Rgb::from([0xef, 0xf1, 0xf5]);
+        for (alpha, blended) in [(0, [0xef, 0xf1, 0xf5]), (128, [0x9d, 0xa0, 0xaf])] {
+            let foreground = Rgb::from([0x4c, 0x4f, 0x69, alpha]);
+            assert_eq!(
+                Wcag::from_rgb(&foreground, &background),
+                Wcag::from_rgb(&Rgb::from(blended), &background),
+            );
         }
     }
 
