@@ -137,13 +137,37 @@ pub struct UiTheme {
     pub primary: Surface,
     /// Secondary surfaces, such as sidebars and cards.
     pub secondary: Vec<Surface>,
+    /// Surfaces for controls that do something.
+    pub actions: ActionSurfaces,
+    /// Surfaces for messages that report something.
+    pub statuses: StatusSurfaces,
+}
 
-    pub action: Option<Surface>,
+/// Surfaces for controls that the user activates, such as buttons.
+///
+/// Focus rings and other state indicators are not surfaces, see [`Overlay::Ui`].
+#[derive(Debug, Default, Eq, PartialEq)]
+pub struct ActionSurfaces {
+    /// Main action, such as a save button.
+    pub primary: Option<Surface>,
+    /// Destructive action, such as a delete button.
+    ///
+    /// For a message about something that failed, see [`StatusSurfaces::error`].
     pub danger: Option<Surface>,
+}
+
+/// Surfaces that tell the user about a state or result, such as alerts and badges.
+#[derive(Debug, Default, Eq, PartialEq)]
+pub struct StatusSurfaces {
+    /// Something failed, such as a failed request message.
+    ///
+    /// For a control that does something destructive, see [`ActionSurfaces::danger`].
     pub error: Option<Surface>,
-    pub focus: Option<Surface>,
+    /// Neutral information.
     pub info: Option<Surface>,
+    /// Something succeeded.
     pub success: Option<Surface>,
+    /// Something may need attention, but has not failed.
     pub warning: Option<Surface>,
 }
 
@@ -239,22 +263,28 @@ impl TerminalTheme {
     }
 }
 
+// Destructured without `..` so that a new surface cannot be left out of validation.
 impl UiTheme {
     /// Every surface.
     pub(super) fn surfaces(&self) -> Vec<&Surface> {
         let Self {
             primary,
             secondary,
-            action,
-            danger,
-            error,
-            focus,
-            info,
-            success,
-            warning,
+            actions:
+                ActionSurfaces {
+                    primary: primary_action,
+                    danger,
+                },
+            statuses:
+                StatusSurfaces {
+                    error,
+                    info,
+                    success,
+                    warning,
+                },
         } = self;
 
-        let optional = [action, danger, error, focus, info, success, warning];
+        let optional = [primary_action, danger, error, info, success, warning];
         std::iter::once(primary)
             .chain(secondary)
             .chain(optional.into_iter().flatten())

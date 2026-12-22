@@ -377,7 +377,7 @@ fn write_color(f: &mut Formatter<'_>, name: Option<&str>) -> fmt::Result {
 mod tests {
     use super::*;
     use crate::colorscheme::{
-        Overlay, Palette, Surface,
+        ActionSurfaces, Overlay, Palette, StatusSurfaces, Surface, UiTheme,
         test_util::{pairing, palette, single, surface, terminal, ui},
     };
 
@@ -472,6 +472,37 @@ mod tests {
                 "{context}"
             );
         }
+    }
+
+    #[test]
+    fn GIVEN_action_and_status_surfaces_WHEN_validated_THEN_checks_every_surface() {
+        // Each surface has its own out of range background.
+        let themes = Themes {
+            ui: Some(UiTheme {
+                primary: surface("Main", 0, 1),
+                secondary: vec![surface("Card", 3, 1)],
+                actions: ActionSurfaces {
+                    primary: Some(surface("Action", 4, 1)),
+                    danger: Some(surface("Danger", 5, 1)),
+                },
+                statuses: StatusSurfaces {
+                    error: Some(surface("Error", 6, 1)),
+                    info: Some(surface("Info", 7, 1)),
+                    success: Some(surface("Success", 8, 1)),
+                    warning: Some(surface("Warning", 9, 1)),
+                },
+            }),
+            ..Themes::default()
+        };
+
+        let expected = (3..=9)
+            .map(|index| ColorSchemeError::ColorIndexOutOfRange {
+                palette: None,
+                index,
+                colors: 3,
+            })
+            .collect();
+        assert_eq!(validate(single(), themes), Err(expected));
     }
 
     #[test]

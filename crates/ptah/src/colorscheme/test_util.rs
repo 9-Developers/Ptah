@@ -1,8 +1,8 @@
 //! Color scheme builders shared by tests.
 
 use crate::colorscheme::{
-    Color, NamedPalette, Pairing, Palette, Palettes, Surface, TerminalTheme, TextSize, Themes,
-    UiTheme, Usage,
+    ActionSurfaces, Color, NamedPalette, Pairing, Palette, Palettes, StatusSurfaces, Surface,
+    TerminalTheme, TextSize, Themes, UiTheme, Usage,
 };
 
 pub fn colors(names: &[&str]) -> Vec<Color> {
@@ -51,13 +51,11 @@ pub fn ui(primary: Surface, danger: Option<Surface>) -> Themes {
         ui: Some(UiTheme {
             primary,
             secondary: vec![],
-            action: None,
-            danger,
-            error: None,
-            focus: None,
-            info: None,
-            success: None,
-            warning: None,
+            actions: ActionSurfaces {
+                danger,
+                ..ActionSurfaces::default()
+            },
+            statuses: StatusSurfaces::default(),
         }),
         ..Themes::default()
     }
