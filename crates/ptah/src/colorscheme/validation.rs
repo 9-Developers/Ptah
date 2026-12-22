@@ -87,6 +87,8 @@ impl ColorScheme {
     /// # Errors
     ///
     /// Returns every problem found.
+    // TODO(9DEV-158): Own the WCAG and APCA results for every pairing, so that callers such as the
+    // CLI and web viewer do not measure contrast themselves.
     pub fn validate(&self) -> Result<(), Vec<ColorSchemeError>> {
         let mut errors = Vec::new();
 
@@ -268,7 +270,7 @@ fn validate_backgrounds(variant: &Variant<'_>, errors: &mut Vec<ColorSchemeError
 
     // Indices that are out of range are reported separately.
     for color in backgrounds.filter_map(|index| variant.colors.get(index)) {
-        if color.rgb().a != u8::MAX {
+        if !color.is_opaque() {
             push_unique(
                 errors,
                 ColorSchemeError::TranslucentBackground {
@@ -563,6 +565,44 @@ mod tests {
                 color: String::from("Base"),
             }])
         );
+    }
+
+    #[test]
+    fn GIVEN_background_alpha_WHEN_validated_THEN_passes_only_if_fully_opaque() {
+        // 99.9% rounds to an RGB alpha of 255.
+        for (alpha, opaque) in [(100., true), (99.9, false)] {
+            let mut set_hsl = Color::from_rgb("Base", &[0; 3]);
+            set_hsl
+                .set_hsl([0., 0., 0., alpha].into())
+                .expect("HSL is valid");
+            let mut set_oklch = Color::from_rgb("Base", &[0; 3]);
+            set_oklch
+                .set_oklch([0., 0., 0., alpha].into())
+                .expect("OKLCH is valid");
+            let backgrounds = [
+                Color::from_hsla("Base", &[0., 0., 0., alpha]).expect("HSL is valid"),
+                Color::from_oklcha("Base", &[0., 0., 0., alpha]).expect("OKLCH is valid"),
+                set_hsl,
+                set_oklch,
+            ];
+
+            for background in backgrounds {
+                let context = format!("{background:?}");
+                let palettes = Palettes::Single(Palette {
+                    colors: vec![background, Color::from_rgb("Text", &[255; 3])],
+                });
+                let expected = if opaque {
+                    Ok(())
+                } else {
+                    Err(vec![ColorSchemeError::TranslucentBackground {
+                        palette: None,
+                        color: String::from("Base"),
+                    }])
+                };
+
+                assert_eq!(validate(palettes, terminal(0, None)), expected, "{context}");
+            }
+        }
     }
 
     #[test]

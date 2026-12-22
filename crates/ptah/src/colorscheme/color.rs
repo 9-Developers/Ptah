@@ -170,6 +170,13 @@ impl Color {
         &self.rgb
     }
 
+    /// Whether the color is fully opaque in every format.
+    ///
+    /// RGB alone is not enough: an alpha such as 99.9% rounds to 255.
+    pub(super) const fn is_opaque(&self) -> bool {
+        self.rgb.a == u8::MAX && self.hsl.a >= 100. && self.oklch.a >= 100.
+    }
+
     /// Rename the color.
     pub fn set_name(&mut self, name: &str) {
         self.name = name.to_string();
