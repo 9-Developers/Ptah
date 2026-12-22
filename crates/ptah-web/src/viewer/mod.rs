@@ -5,7 +5,9 @@ mod theme_view;
 use askama::Template;
 use axum::{http::StatusCode, response::Html};
 
-use crate::{colorscheme::ColorScheme, viewer::theme_view::TemplateTheme};
+use ptah::colorscheme::ColorScheme;
+
+use crate::viewer::theme_view::TemplateTheme;
 
 /* ********************************************************************************************** *
  *                                             Types                                              *

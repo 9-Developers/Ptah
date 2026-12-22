@@ -1,0 +1,12 @@
+[package]
+name = "ptah-cli"
+version.workspace = true
+edition.workspace = true
+description = "Command-line interface for Ptah"
+repository.workspace = true
+license.workspace = true
+keywords = ["accessibility", "colorscheme", "creator"]
+categories = ["command-line-utilities"]
+
+[lints]
+workspace = true

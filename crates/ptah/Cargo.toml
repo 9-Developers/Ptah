@@ -1,0 +1,12 @@
+[package]
+name = "ptah"
+version.workspace = true
+edition.workspace = true
+description = "Colorscheme creator library"
+repository.workspace = true
+license.workspace = true
+keywords = ["accessibility", "colorscheme", "creator"]
+categories = ["graphics"]
+
+[lints]
+workspace = true

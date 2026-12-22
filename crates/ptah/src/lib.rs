@@ -9,7 +9,6 @@ use std::{
 pub mod colorscheme;
 pub mod compiler;
 pub mod contrast;
-pub mod viewer;
 
 /* ********************************************************************************************** *
  *                                             Types                                              *

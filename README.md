@@ -13,10 +13,10 @@ Building Ptah requires Rust, Cargo, and the [standalone Tailwind CSS v4 CLI](htt
 on `PATH` as `tailwindcss`. Start the server with:
 
 ```sh
-cargo run --locked
+cargo run --locked -p ptah-web
 ```
 
-Open <http://localhost:3004>.
+Open <http://localhost:3005>.
 
 Each variant shows its primary background first, followed by a panel for
 each secondary background. Compare the same foreground row across panels to see
@@ -33,11 +33,11 @@ Pass the text color first and its opaque background second. The lightness contra
 class gives the highest threshold reached by the score's magnitude.
 
 ```rust
-use ptah::theme::{Rgb, apca_contrast};
+use ptah::{colorscheme::Rgb, contrast::Apca};
 
 let text = Rgb::from([0xcd, 0xd6, 0xf4]);
 let background = Rgb::from([0x1e, 0x1e, 0x2e]);
-let result = apca_contrast(&text, &background);
+let result = Apca::from_rgb(&text, &background);
 println!("{:.2} Lc ({:?})", result.contrast, result.class); // -79.97 Lc (Lc75)
 ```
 

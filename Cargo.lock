@@ -414,11 +414,20 @@ dependencies = [
 [[package]]
 name = "ptah"
 version = "0.1.0"
+
+[[package]]
+name = "ptah-cli"
+version = "0.1.0"
+
+[[package]]
+name = "ptah-web"
+version = "0.1.0"
 dependencies = [
  "askama",
  "axum",
  "nine_dev_site_build",
  "nine_dev_site_lib",
+ "ptah",
  "tokio",
 ]
 

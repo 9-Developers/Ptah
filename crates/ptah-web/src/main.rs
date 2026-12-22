@@ -1,7 +1,9 @@
 use axum::{Router, routing::get, serve};
 use nine_dev_site_lib::{catalog::SiteCatalog, serving::asset_router};
-use ptah::{Error, viewer};
+use ptah::Error;
 use tokio::net::TcpListener;
+
+mod viewer;
 
 const APP_CSS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/public/app.css"));
 static ASSETS: SiteCatalog = include!(concat!(env!("OUT_DIR"), "/assets.rs"));

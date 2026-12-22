@@ -57,7 +57,8 @@ impl Apca {
     /// # Examples
     ///
     /// ```
-    /// use ptah::theme::{Apca, ApcaContrastClass, Rgb};
+    /// use ptah::colorscheme::Rgb;
+    /// use ptah::contrast::{Apca, ApcaContrastClass};
     ///
     /// let white_on_black = Apca::from_rgb(&Rgb::from([255; 3]), &Rgb::from([0; 3]));
     /// assert!(white_on_black.contrast < -100.);
