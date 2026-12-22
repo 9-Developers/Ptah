@@ -116,6 +116,21 @@ impl Display for Apca {
     }
 }
 
+impl ApcaBand {
+    /// Lowest Lc magnitude in the band.
+    #[must_use]
+    pub const fn min_contrast(self) -> f64 {
+        match self {
+            Self::Lc15 => 15.,
+            Self::Lc30 => 30.,
+            Self::Lc45 => 45.,
+            Self::Lc60 => 60.,
+            Self::Lc75 => 75.,
+            Self::Lc90 => 90.,
+        }
+    }
+}
+
 impl ApcaContrastClass {
     const fn from_contrast(contrast: f64) -> Self {
         match contrast.abs() {

@@ -1,7 +1,7 @@
 //! Color scheme definitions.
 
 use crate::{
-    colorscheme::{CodeTheme, Color, TerminalTheme, Themes, UiTheme},
+    colorscheme::{CodeTheme, Color, TerminalTheme, TextSize, Themes, UiTheme, Usage},
     contrast::{ApcaBand, WcagLevel},
 };
 
@@ -20,7 +20,7 @@ pub enum AccessibilityClaim {
     Both(WcagLevel, ApcaClaim),
 }
 
-/// APCA Lc band claimed for each [`Usage`](crate::colorscheme::Usage).
+/// APCA Lc band claimed for each [`Usage`].
 #[derive(Debug, Eq, PartialEq)]
 pub struct ApcaClaim {
     /// Band for normal-size text.
@@ -96,6 +96,45 @@ pub struct Variant<'a> {
 /* ********************************************************************************************** *
  *                                        Implementations                                         *
  * ********************************************************************************************** */
+
+impl AccessibilityClaim {
+    /// Claimed WCAG level.
+    #[must_use]
+    pub const fn wcag(&self) -> Option<WcagLevel> {
+        match self {
+            Self::Wcag(level) | Self::Both(level, _) => Some(*level),
+            Self::Apca(_) => None,
+        }
+    }
+
+    /// Claimed APCA bands.
+    #[must_use]
+    pub const fn apca(&self) -> Option<&ApcaClaim> {
+        match self {
+            Self::Apca(claim) | Self::Both(_, claim) => Some(claim),
+            Self::Wcag(_) => None,
+        }
+    }
+}
+
+impl ApcaClaim {
+    /// Band claimed for a usage, or `None` if it has no requirement.
+    #[must_use]
+    pub const fn band(&self, usage: Usage) -> Option<ApcaBand> {
+        match usage {
+            Usage::Exempt => None,
+            Usage::Ui => Some(self.ui),
+            Usage::Text {
+                size: TextSize::Large,
+                ..
+            } => Some(self.large_text),
+            Usage::Text {
+                size: TextSize::Normal,
+                ..
+            } => Some(self.text),
+        }
+    }
+}
 
 impl ColorScheme {
     /// Every palette with the themes that apply to it, in definition order.

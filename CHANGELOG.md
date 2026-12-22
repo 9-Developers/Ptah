@@ -31,11 +31,14 @@ far.
 - Terminal themes with default, cursor, and selection colors and a 16 color
   palette.
 - Optional accessibility claims for a color scheme: a WCAG level, APCA bands, or
-  both. Claims are not checked yet.
+  both.
 - Color scheme validation that reports every structural problem at once: missing
   palettes or themes, invalid or duplicate names, palettes that do not match,
-  colors that do not exist, and translucent backgrounds. It does not measure
-  contrast yet.
+  colors that do not exist, and translucent backgrounds.
+- Contrast report from color scheme validation, with the WCAG and APCA contrast of
+  every pairing in every palette. Overlays are blended before measuring. If the
+  color scheme claims an accessibility level, the report shows which pairings fall
+  short and by how much.
 - JSON schema for color scheme files. It does not match the current color scheme
   model yet.
 - Temporary web viewer that compares foreground colors across backgrounds. It does

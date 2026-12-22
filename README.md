@@ -44,4 +44,29 @@ let result = Apca::from_rgb(&text, &background);
 println!("{:.2} Lc ({:?})", result.contrast, result.class); // -79.97 Lc (Lc75)
 ```
 
+## Check a color scheme in Rust
+
+`ColorScheme::validate` returns an error if the color scheme is malformed.
+Otherwise, it reports the WCAG and APCA contrast of every pairing, even if some
+fall short of the accessibility level that the color scheme claims:
+
+```rust
+use ptah::{Error, colorscheme::ColorScheme};
+
+fn check(scheme: &ColorScheme) -> Result<(), Error> {
+    let report = scheme.validate()?;
+    for pairing in report.shortfalls() {
+        println!(
+            "{} on {}: {}",
+            pairing.foreground.name(),
+            pairing.background.name(),
+            pairing.contrast.wcag,
+        );
+    }
+
+    report.require_claim()?; // Fails if any pairing falls short of the claim
+    Ok(())
+}
+```
+
 ![9 Developers logo](9%20Developers%20Logo.png)

@@ -2,7 +2,7 @@
 
 use std::fmt::Display;
 
-use crate::colorscheme::{Color, Rgb};
+use crate::colorscheme::{Color, Rgb, TextSize, Usage};
 
 /* ********************************************************************************************** *
  *                                             Types                                              *
@@ -19,7 +19,7 @@ pub struct Wcag {
 
 /// WCAG conformance levels that a color scheme can claim.
 ///
-/// The contrast a level needs depends on the [`Usage`](crate::colorscheme::Usage).
+/// The contrast a level needs depends on the [`Usage`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WcagLevel {
     /// Level AA.
@@ -102,6 +102,45 @@ impl Display for Wcag {
             WcagContrastClass::Three => f.write_str(&format!("3 <= {contrast:.1} < 4.5")),
             WcagContrastClass::HalfFour => f.write_str(&format!("4.5 <= {contrast:.1} < 7")),
             WcagContrastClass::Seven => f.write_str(&format!("7 <= {contrast:.1} <= 21")),
+        }
+    }
+}
+
+impl WcagLevel {
+    /// Lowest contrast ratio allowed for a usage, or `None` if it has no requirement.
+    #[must_use]
+    pub const fn min_contrast(self, usage: Usage) -> Option<f64> {
+        match (usage, self) {
+            (Usage::Exempt, _) => None,
+            (Usage::Ui, _)
+            | (
+                Usage::Text {
+                    size: TextSize::Large,
+                    ..
+                },
+                Self::AA,
+            ) => Some(3.),
+            (
+                Usage::Text {
+                    size: TextSize::Large,
+                    ..
+                },
+                Self::AAA,
+            )
+            | (
+                Usage::Text {
+                    size: TextSize::Normal,
+                    ..
+                },
+                Self::AA,
+            ) => Some(4.5),
+            (
+                Usage::Text {
+                    size: TextSize::Normal,
+                    ..
+                },
+                Self::AAA,
+            ) => Some(7.),
         }
     }
 }

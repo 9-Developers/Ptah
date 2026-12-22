@@ -81,7 +81,7 @@ pub struct Oklch {
 }
 
 /// RGB color definition.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Rgb {
     /// Red [0, 255].
     pub r: u8,

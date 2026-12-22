@@ -10,7 +10,7 @@ pub mod colorscheme;
 pub mod compiler;
 pub mod contrast;
 
-use colorscheme::{ColorError, ColorSchemeError};
+use colorscheme::{ClaimError, ColorError, ColorSchemeError};
 
 /* ********************************************************************************************** *
  *                                             Types                                              *
@@ -18,6 +18,8 @@ use colorscheme::{ColorError, ColorSchemeError};
 
 #[derive(Debug)]
 pub enum Error {
+    /// A color scheme does not meet its accessibility claim.
+    Claim(ClaimError),
     Color(ColorError),
     /// Every problem found in a color scheme.
     ColorScheme(Vec<ColorSchemeError>),
@@ -27,6 +29,7 @@ pub enum Error {
 impl Display for Error {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Claim(error) => error.fmt(f),
             Self::Color(error) => error.fmt(f),
             Self::ColorScheme(errors) => {
                 for (index, error) in errors.iter().enumerate() {
@@ -45,11 +48,18 @@ impl Display for Error {
 impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
+            Self::Claim(error) => Some(error),
             Self::Color(error) => Some(error),
             // Displayed in full above, since there can be more than one.
             Self::ColorScheme(_) => None,
             Self::System(error) => Some(error),
         }
+    }
+}
+
+impl From<ClaimError> for Error {
+    fn from(value: ClaimError) -> Self {
+        Self::Claim(value)
     }
 }
 
@@ -74,7 +84,9 @@ impl From<io::Error> for Error {
 impl Termination for Error {
     fn report(self) -> std::process::ExitCode {
         match self {
-            Self::Color(_) | Self::ColorScheme(_) | Self::System(_) => ExitCode::from(1),
+            Self::Claim(_) | Self::Color(_) | Self::ColorScheme(_) | Self::System(_) => {
+                ExitCode::from(1)
+            }
         }
     }
 }

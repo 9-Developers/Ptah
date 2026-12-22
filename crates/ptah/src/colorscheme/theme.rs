@@ -6,7 +6,7 @@
 
 /// What a foreground is used for.
 /// This sets the contrast it needs.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Usage {
     /// Has no contrast requirement: disabled controls, decoration, and logos.
     /// Reported, but never falls short of an accessibility claim.

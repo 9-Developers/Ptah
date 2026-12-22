@@ -6,7 +6,7 @@ use std::{
     fmt::{self, Display, Formatter},
 };
 
-use crate::colorscheme::{Color, ColorScheme, NamedPalette, Palettes, Themes, Variant};
+use crate::colorscheme::{Color, ColorScheme, NamedPalette, Palettes, Report, Themes, Variant};
 
 /* ********************************************************************************************** *
  *                                             Types                                              *
@@ -80,16 +80,15 @@ pub enum NameKind {
  * ********************************************************************************************** */
 
 impl ColorScheme {
-    /// Check that the color scheme is well-formed.
+    /// Check that the color scheme is well-formed, then measure the contrast of every pairing.
     ///
-    /// This does not measure contrast or check the accessibility claim.
+    /// An unmet accessibility claim is not an error here, because the results are still useful.
+    /// Use [`Report::meets_claim`] or [`Report::require_claim`] to check it.
     ///
     /// # Errors
     ///
-    /// Returns every problem found.
-    // TODO(9DEV-158): Own the WCAG and APCA results for every pairing, so that callers such as the
-    // CLI and web viewer do not measure contrast themselves.
-    pub fn validate(&self) -> Result<(), Vec<ColorSchemeError>> {
+    /// Returns every structural problem found. Nothing is measured in that case.
+    pub fn validate(&self) -> Result<Report<'_>, Vec<ColorSchemeError>> {
         let mut errors = Vec::new();
 
         if self.shared_themes.is_empty() {
@@ -109,7 +108,7 @@ impl ColorScheme {
         }
 
         if errors.is_empty() {
-            Ok(())
+            Ok(Report::new(self))
         } else {
             Err(errors)
         }
@@ -391,6 +390,7 @@ mod tests {
             shared_themes,
         }
         .validate()
+        .map(|_| ())
     }
 
     #[test]
