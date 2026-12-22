@@ -1,13 +1,16 @@
 //! Color scheme viewer.
 
+mod catppuccin;
 mod theme_view;
 
 use askama::Template;
 use axum::{http::StatusCode, response::Html};
+use ptah::{
+    colorscheme::ColorScheme,
+    contrast::{ApcaContrastClass, WcagContrastClass},
+};
 
-use ptah::colorscheme::ColorScheme;
-
-use crate::viewer::theme_view::TemplateTheme;
+use crate::viewer::theme_view::SchemeView;
 
 /* ********************************************************************************************** *
  *                                             Types                                              *
@@ -16,7 +19,7 @@ use crate::viewer::theme_view::TemplateTheme;
 #[derive(Template)]
 #[template(path = "index.html")]
 struct HomePage<'a> {
-    pub theme: TemplateTheme<'a>,
+    pub scheme: SchemeView<'a>,
 }
 
 /* ********************************************************************************************** *
@@ -24,151 +27,253 @@ struct HomePage<'a> {
  * ********************************************************************************************** */
 
 pub async fn index_route() -> Result<Html<String>, StatusCode> {
-    let theme = get_catppuccin();
-    let page = HomePage {
-        theme: (&theme).into(),
-    };
-
-    Ok(Html(
-        page.render()
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
-    ))
+    render(&catppuccin::color_scheme())
+        .map(Html)
+        .map_err(|error| {
+            eprintln!("could not render the color scheme: {error}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })
 }
 
 /* ********************************************************************************************** *
  *                                       Private functions                                        *
  * ********************************************************************************************** */
 
-fn get_catppuccin() -> ColorScheme {
-    ColorScheme {
-        name: String::from("Catppuccin"),
-        variants: vec![
-            Variant::from(
-                "Latte",
-                vec![
-                    Color::from_rgb("Text", &[0x4c, 0x4f, 0x69], PRIMARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Subtext 1", &[0x5c, 0x5f, 0x77], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Subtext 0", &[0x6c, 0x6f, 0x85], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Overlay 2", &[0x7c, 0x7f, 0x93], OVERLAY_FLAG),
-                    Color::from_rgb("Overlay 1", &[0x8c, 0x8f, 0xa1], OVERLAY_FLAG),
-                    Color::from_rgb("Overlay 0", &[0x9c, 0xa0, 0xb0], OVERLAY_FLAG),
-                    Color::from_rgb("Surface 2", &[0xac, 0xb0, 0xbe], SURFACE_FLAG),
-                    Color::from_rgb("Surface 1", &[0xbc, 0xc0, 0xcc], SURFACE_FLAG),
-                    Color::from_rgb("Surface 0", &[0xcc, 0xd0, 0xda], SURFACE_FLAG),
-                    Color::from_rgb("Base", &[0xef, 0xf1, 0xf5], PRIMARY_BACKGROUND_FLAG),
-                    Color::from_rgb("Mantle", &[0xe6, 0xe9, 0xef], SECONDARY_BACKGROUND_FLAG),
-                    Color::from_rgb("Crust", &[0xdc, 0xe0, 0xe8], SECONDARY_BACKGROUND_FLAG),
-                    Color::from_rgb("Rosewater", &[0xdc, 0x8a, 0x78], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Flamingo", &[0xdd, 0x78, 0x78], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Pink", &[0xea, 0x76, 0xcb], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Mauve", &[0x88, 0x39, 0xef], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb(
-                        "Red",
-                        &[0xd2, 0x0f, 0x39],
-                        DANGER_BACKGROUND_FLAG
-                            | DANGER_ELEMENT_FLAG
-                            | DANGER_FOREGROUND_FLAG
-                            | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                    Color::from_rgb("Maroon", &[0xe6, 0x45, 0x53], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Peach", &[0xfe, 0x64, 0x0b], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb(
-                        "Yellow",
-                        &[0xdf, 0x8e, 0x1d],
-                        WARNING_BACKGROUND_FLAG
-                            | WARNING_ELEMENT_FLAG
-                            | WARNING_FOREGROUND_FLAG
-                            | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                    Color::from_rgb(
-                        "Green",
-                        &[0x40, 0xa0, 0x2b],
-                        SUCCESS_BACKGROUND_FLAG
-                            | SUCCESS_ELEMENT_FLAG
-                            | SUCCESS_FOREGROUND_FLAG
-                            | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                    Color::from_rgb("Teal", &[0x17, 0x92, 0x99], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Sky", &[0x04, 0xa5, 0xe5], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Sapphire", &[0x20, 0x9f, 0xb5], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb(
-                        "Blue",
-                        &[0x1e, 0x66, 0xf5],
-                        INFO_BACKGROUND_FLAG
-                            | INFO_ELEMENT_FLAG
-                            | INFO_FOREGROUND_FLAG
-                            | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                    Color::from_rgb(
-                        "Lavender",
-                        &[0x72, 0x87, 0xfd],
-                        FOCUS_FLAG | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                ],
+fn render(scheme: &ColorScheme) -> Result<String, Box<dyn std::error::Error>> {
+    let report = scheme.validate().map_err(ptah::Error::from)?;
+    let page = HomePage {
+        scheme: SchemeView::new(&scheme.name, &report),
+    };
+
+    Ok(page.render()?)
+}
+
+/* ********************************************************************************************** *
+ *                                             Tests                                              *
+ * ********************************************************************************************** */
+
+#[allow(non_snake_case)]
+#[cfg(test)]
+mod tests {
+    use ptah::colorscheme::{
+        ActionSurfaces, Color, Overlay, Pairing, Palette, Palettes, StatusSurfaces, Surface,
+        TerminalTheme, TextSize, Themes, UiTheme, Usage,
+    };
+
+    use super::*;
+
+    const TEXT: Usage = Usage::Text {
+        size: TextSize::Normal,
+        role: None,
+    };
+
+    fn scheme(colors: Vec<Color>, shared_themes: Themes) -> ColorScheme {
+        ColorScheme {
+            name: String::from("Sample"),
+            claim: None,
+            palettes: Palettes::Single(Palette { colors }),
+            shared_themes,
+        }
+    }
+
+    fn surface(name: &str, background: usize, foregrounds: &[usize]) -> Surface {
+        Surface {
+            name: name.to_string(),
+            background,
+            foregrounds: foregrounds
+                .iter()
+                .map(|foreground| Pairing {
+                    foreground: *foreground,
+                    usage: TEXT,
+                })
+                .collect(),
+            overlays: vec![],
+        }
+    }
+
+    fn ui(primary: Surface, secondary: Vec<Surface>) -> Themes {
+        Themes {
+            ui: Some(UiTheme {
+                primary,
+                secondary,
+                actions: ActionSurfaces::default(),
+                statuses: StatusSurfaces::default(),
+            }),
+            ..Themes::default()
+        }
+    }
+
+    /// The HTML of each panel, in order.
+    fn panels(scheme: &ColorScheme) -> Vec<String> {
+        render(scheme)
+            .expect("The color scheme should render")
+            .split("<section")
+            .skip(1)
+            .map(String::from)
+            .collect()
+    }
+
+    fn row<'a>(panel: &'a str, color: &str) -> &'a str {
+        panel
+            .split("<tr>")
+            .find(|row| row.contains(&format!("abbr=\"{color}\"")))
+            .expect("The panel should have a row for the color")
+    }
+
+    #[test]
+    fn GIVEN_multiple_colors_WHEN_rendered_THEN_rows_show_color_values_and_unrounded_thresholds() {
+        // White on this background measures 4.4977:1, which displays as 4.50:1.
+        let base = [108, 122, 115];
+        let scheme = scheme(
+            vec![
+                Color::from_rgb("base", &base),
+                Color::from_rgb("text", &[255; 3]),
+                Color::from_rgb("muted", &base),
+                Color::from_rgba("tint", &[0xcd, 0xd6, 0xf4, 0x80]),
+            ],
+            ui(surface("Main", 0, &[1, 2, 3]), vec![]),
+        );
+
+        let panels = panels(&scheme);
+
+        assert_eq!(panels.len(), 1);
+        let (summary, table) = panels[0]
+            .split_once("<table")
+            .expect("The panel should have a table");
+        assert!(summary.contains("Main: base"));
+        assert!(summary.contains("sRGB: <code>#6c7a73</code>"));
+        assert!(summary.contains("OKLCH: <code>oklch(0.5657 0.0197 164.1944)</code>"));
+
+        let text = row(table, "text");
+        assert!(text.contains("Normal text"));
+        assert!(text.contains("4.50:1"));
+        assert!(text.contains("met 3:1"));
+        assert!(text.contains("-76.71"));
+        assert!(text.contains("band 75"));
+
+        let muted = row(table, "muted");
+        assert!(muted.contains("below 3:1"));
+        assert!(muted.contains("below Lc 15"));
+
+        let tint = row(table, "tint");
+        assert!(tint.contains("<code>#cdd6f480</code>"));
+        assert!(tint.contains("<code>oklch(0.8787 0.0426 272.2767 / 50.20%)</code>"));
+    }
+
+    #[test]
+    fn GIVEN_secondary_surface_WHEN_rendered_THEN_each_table_uses_its_own_background() {
+        let scheme = scheme(
+            vec![
+                Color::from_rgb("white", &[255; 3]),
+                Color::from_rgb("black", &[0; 3]),
+            ],
+            ui(
+                surface("Main", 0, &[1, 0]),
+                vec![surface("Inset", 1, &[0, 1])],
             ),
-            Variant::from(
-                "Mocha",
-                vec![
-                    Color::from_rgb("Text", &[0xcd, 0xd6, 0xf4], PRIMARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Subtext 1", &[0xba, 0xc2, 0xde], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Subtext 0", &[0xa6, 0xad, 0xc8], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Overlay 2", &[0x93, 0x99, 0xb2], OVERLAY_FLAG),
-                    Color::from_rgb("Overlay 1", &[0x7f, 0x84, 0x9c], OVERLAY_FLAG),
-                    Color::from_rgb("Overlay 0", &[0x6c, 0x70, 0x86], OVERLAY_FLAG),
-                    Color::from_rgb("Surface 2", &[0x58, 0x5b, 0x70], SURFACE_FLAG),
-                    Color::from_rgb("Surface 1", &[0x45, 0x47, 0x5a], SURFACE_FLAG),
-                    Color::from_rgb("Surface 0", &[0x31, 0x32, 0x44], SURFACE_FLAG),
-                    Color::from_rgb("Base", &[0x1e, 0x1e, 0x2e], PRIMARY_BACKGROUND_FLAG),
-                    Color::from_rgb("Mantle", &[0x18, 0x18, 0x25], SECONDARY_BACKGROUND_FLAG),
-                    Color::from_rgb("Crust", &[0x11, 0x11, 0x1b], SECONDARY_BACKGROUND_FLAG),
-                    Color::from_rgb("Rosewater", &[0xf5, 0xe0, 0xdc], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Flamingo", &[0xf2, 0xcd, 0xcd], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Pink", &[0xf5, 0xc2, 0xe7], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Mauve", &[0xcb, 0xa6, 0xf7], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb(
-                        "Red",
-                        &[0xf3, 0x8b, 0xa8],
-                        DANGER_BACKGROUND_FLAG
-                            | DANGER_ELEMENT_FLAG
-                            | DANGER_FOREGROUND_FLAG
-                            | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                    Color::from_rgb("Maroon", &[0xeb, 0xa0, 0xac], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Peach", &[0xfa, 0xb3, 0x87], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb(
-                        "Yellow",
-                        &[0xf9, 0xe2, 0xaf],
-                        WARNING_BACKGROUND_FLAG
-                            | WARNING_ELEMENT_FLAG
-                            | WARNING_FOREGROUND_FLAG
-                            | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                    Color::from_rgb(
-                        "Green",
-                        &[0xa6, 0xe3, 0xa1],
-                        SUCCESS_BACKGROUND_FLAG
-                            | SUCCESS_ELEMENT_FLAG
-                            | SUCCESS_FOREGROUND_FLAG
-                            | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                    Color::from_rgb("Teal", &[0x94, 0xe2, 0xd5], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Sky", &[0x89, 0xdc, 0xeb], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb("Sapphire", &[0x74, 0xc7, 0xec], SECONDARY_FOREGROUND_FLAG),
-                    Color::from_rgb(
-                        "Blue",
-                        &[0x89, 0xb4, 0xfa],
-                        INFO_BACKGROUND_FLAG
-                            | INFO_ELEMENT_FLAG
-                            | INFO_FOREGROUND_FLAG
-                            | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                    Color::from_rgb(
-                        "Lavender",
-                        &[0xb4, 0xbe, 0xfe],
-                        FOCUS_FLAG | SECONDARY_FOREGROUND_FLAG,
-                    ),
-                ],
-            ),
-        ],
+        );
+
+        let panels = panels(&scheme);
+
+        assert_eq!(panels.len(), 2);
+        assert!(panels[0].contains("Main: white"));
+        assert!(row(&panels[0], "black").contains("21.00:1"));
+        assert!(row(&panels[0], "white").contains("1.00:1"));
+        assert!(panels[1].contains("Inset: black"));
+        assert!(row(&panels[1], "black").contains("1.00:1"));
+        assert!(row(&panels[1], "white").contains("21.00:1"));
+        // Each panel's own text uses its first foreground.
+        assert!(panels[0].contains("background-color: #ffffff; color: #000000;"));
+        assert!(panels[1].contains("background-color: #000000; color: #ffffff;"));
+    }
+
+    #[test]
+    fn GIVEN_overlays_WHEN_rendered_THEN_background_overlay_has_a_blended_panel() {
+        let mut main = surface("Main", 0, &[1]);
+        // The UI overlay is measured on the surface, but after the hover color.
+        main.overlays = vec![
+            Overlay::Background {
+                color: 2,
+                foregrounds: None,
+                overlays: vec![],
+            },
+            Overlay::Ui { color: 3 },
+        ];
+        let scheme = scheme(
+            vec![
+                Color::from_rgb("base", &[0; 3]),
+                Color::from_rgb("text", &[255; 3]),
+                Color::from_rgba("hover", &[255, 255, 255, 0x33]),
+                Color::from_rgb("focus", &[0, 0, 255]),
+            ],
+            ui(main, vec![]),
+        );
+
+        let panels = panels(&scheme);
+
+        assert_eq!(panels.len(), 2);
+        assert!(panels[0].contains("Main: base"));
+        assert!(row(&panels[0], "focus").contains("UI element"));
+        assert!(panels[1].contains("Main: base + hover"));
+        assert!(panels[1].contains("sRGB: <code>#333333</code>"));
+        assert!(!panels[1].contains("abbr=\"focus\""));
+    }
+
+    #[test]
+    fn GIVEN_terminal_WHEN_rendered_THEN_palette_is_with_default_text() {
+        let scheme = scheme(
+            vec![
+                Color::from_rgb("base", &[0; 3]),
+                Color::from_rgb("text", &[255; 3]),
+                Color::from_rgb("red", &[255, 0, 0]),
+            ],
+            Themes {
+                terminal: Some(TerminalTheme {
+                    background: 0,
+                    cursor_background: Some(1),
+                    cursor_foreground: Some(0),
+                    foreground: 1,
+                    palette: [2; 16],
+                    selection_background: Some(2),
+                    selection_foreground: None,
+                }),
+                ..Themes::default()
+            },
+        );
+
+        let panels = panels(&scheme);
+
+        assert_eq!(panels.len(), 3);
+        assert!(panels[0].contains("Terminal: base"));
+        assert_eq!(panels[0].matches("abbr=\"red\"").count(), 16);
+        assert!(panels[0].contains("Palette color 15"));
+        assert!(panels[1].contains("Terminal selection: base + red"));
+        assert!(panels[2].contains("Terminal cursor: base + text"));
+    }
+
+    #[test]
+    fn GIVEN_sample_WHEN_rendered_THEN_shows_every_background_of_every_variant() {
+        let html = render(&catppuccin::color_scheme()).expect("Catppuccin should render");
+
+        assert!(html.contains("<h2>Latte</h2>"));
+        assert!(html.contains("<h2>Mocha</h2>"));
+        for title in [
+            "Background: Base",
+            "Secondary background: Mantle",
+            "Tertiary background: Crust",
+        ] {
+            assert_eq!(html.matches(&format!("<h3>{title}</h3>")).count(), 2);
+        }
+    }
+
+    #[test]
+    fn GIVEN_malformed_scheme_WHEN_rendered_THEN_returns_the_problems() {
+        let error = render(&scheme(vec![], Themes::default()))
+            .expect_err("A color scheme without themes is malformed");
+
+        assert_eq!(
+            error.to_string(),
+            ptah::colorscheme::ColorSchemeError::NoThemes.to_string()
+        );
     }
 }

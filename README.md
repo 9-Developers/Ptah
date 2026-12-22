@@ -9,9 +9,6 @@ Colorscheme creator.
 
 ## Run locally
 
-> [!WARNING]
-> The web viewer does not compile at the moment, so these steps do not work yet.
-
 Building Ptah requires Rust, Cargo, and the [standalone Tailwind CSS v4 CLI](https://github.com/tailwindlabs/tailwindcss/releases)
 on `PATH` as `tailwindcss`. Start the server with:
 
@@ -21,10 +18,12 @@ cargo run --locked -p ptah-web
 
 Open <http://localhost:3005>.
 
-Each variant shows its primary background first, followed by a panel for
-each secondary background. Compare the same foreground row across panels to see
-how its WCAG ratio and APCA score change. Background and foreground entries show
-the color name, sRGB hex, and CSS `oklch()` value, with alpha for translucent colors.
+Each variant shows its primary surface first, followed by a panel for each other
+surface, background overlay, and terminal background. Compare the same foreground
+row across panels to see how its WCAG ratio and APCA score change. Panels and
+foreground rows show the color name, sRGB hex, and CSS `oklch()` value. Foregrounds
+include alpha if they are translucent, and panels show the color after blending
+overlays.
 The WCAG badge shows the highest ratio met; open **WCAG threshold key** for the
 corresponding text sizes and levels. The APCA badge shows the highest band
 reached by the magnitude of the signed Lc value.

@@ -41,5 +41,5 @@ far.
   short and by how much.
 - JSON schema for color scheme files. It does not match the current color scheme
   model yet.
-- Temporary web viewer that compares foreground colors across backgrounds. It does
-  not compile at the moment.
+- Temporary web viewer that shows the contrast report for each variant and compares
+  foreground colors across backgrounds.

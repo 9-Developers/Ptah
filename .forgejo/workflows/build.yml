@@ -13,16 +13,17 @@ jobs:
     runs-on: rust/freebsd/amd64
     timeout-minutes: 20
     steps:
-      - name: Install build tools
-        run: |
-          npm install --no-save --no-package-lock @tailwindcss/cli@4.3.5 tailwindcss@4.3.5
-          echo "$PWD/node_modules/.bin" >> "$FORGEJO_PATH"
-
       - name: Check out repository
         uses: https://data.forgejo.org/actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
           ref: ${{ forgejo.sha }}
+
+      # After the checkout, which deletes everything else in the workspace.
+      - name: Install build tools
+        run: |
+          npm install --no-save --no-package-lock @tailwindcss/cli@4.3.5 tailwindcss@4.3.5
+          echo "$PWD/node_modules/.bin" >> "$FORGEJO_PATH"
 
       - name: Check formatting
         run: cargo fmt --all -- --check

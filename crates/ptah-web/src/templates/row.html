@@ -1,0 +1,11 @@
+<tr>
+  <th scope="row" abbr="{{ row.name }}">
+    <span class="color-swatch" style="background-color: {{ row.rgb }};" aria-hidden="true"></span>
+    {{ row.name }}
+    <div class="color-value">{{ row.usage }}</div>
+    {% let color = row %}
+    {% include "color-values.html" %}
+  </th>
+  {% include "wcag.html" %}
+  {% include "apca.html" %}
+</tr>

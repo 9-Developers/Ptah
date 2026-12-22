@@ -1,7 +1,5 @@
 [workspace]
 members = ["crates/*"]
-# TODO(9DEV-154): Remove this once ptah-web compiles again.
-default-members = ["crates/ptah", "crates/ptah-cli"]
 resolver = "3"
 
 [workspace.package]

@@ -3,39 +3,34 @@
 {% block content %}
 
 <div class="theme-preview">
-  {% for variant in theme.variants %}
-    <div class="theme-variant" style="--variant-bg: {{ variant.background.color.rgb }}; --variant-fg: {{ variant.foreground.rgb }};">
+  {% for variant in scheme.variants %}
+    <div class="theme-variant"{% if let Some(primary) = variant.panels.first() %} style="--variant-bg: {{ primary.rgb }}; --variant-fg: {{ primary.text }};"{% endif %}>
       {% if loop.first %}
-        <h1>{{ theme.name }}</h1>
+        <h1>{{ scheme.name }}</h1>
       {% endif %}
-      <h2>{{ variant.name }}</h2>
+      {% if let Some(name) = variant.name %}
+        <h2>{{ name }}</h2>
+      {% endif %}
 
+      {% let first_variant = loop.first %}
       <div class="variant-colors">
-        <section class="background-panel primary-background">
-          {% let background = variant.background %}
-          {% let label = "Background" %}
-          {% include "background.html" %}
-          {% if loop.first %}
-            <details class="contrast-key">
-              <summary>WCAG threshold key</summary>
-              <ul>
-                <li><strong>3:1</strong> — AA large text and UI components</li>
-                <li><strong>4.5:1</strong> — AA normal text and AAA large text</li>
-                <li><strong>7:1</strong> — AAA normal text</li>
-              </ul>
-            </details>
-          {% endif %}
-        </section>
-        {% for background in variant.secondary_backgrounds %}
-          <section class="background-panel secondary-background" style="background-color: {{ background.color.rgb }};">
-            {% let label = "Secondary background" %}
-            {% include "background.html" %}
+        {% for panel in variant.panels %}
+          <section class="background-panel {% if loop.first %}primary-background{% else %}secondary-background{% endif %}" style="background-color: {{ panel.rgb }}; color: {{ panel.text }};">
+            {% include "panel.html" %}
+            {% if loop.first && *first_variant %}
+              <details class="contrast-key">
+                <summary>WCAG threshold key</summary>
+                <ul>
+                  <li><strong>3:1</strong> — AA large text and UI components</li>
+                  <li><strong>4.5:1</strong> — AA normal text and AAA large text</li>
+                  <li><strong>7:1</strong> — AAA normal text</li>
+                </ul>
+              </details>
+            {% endif %}
           </section>
         {% endfor %}
       </div>
     </div>
-  {% else %}
-    <h1>{{ theme.name }}</h1>
   {% endfor %}
 </div>
 

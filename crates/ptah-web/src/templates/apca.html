@@ -1,8 +1,8 @@
 <td>
   <span class="metric-label" aria-hidden="true">APCA (Lc)</span>
-  {{ pair.apca.contrast|fmt("{:.2}") }}
+  {{ row.contrast.apca.contrast|fmt("{:.2}") }}
   <span class="contrast-badge">
-    {% match pair.apca.class %}
+    {% match row.contrast.apca.class %}
       {% when ApcaContrastClass::BelowLc15 %}below Lc 15
       {% when ApcaContrastClass::Lc15 %}band 15
       {% when ApcaContrastClass::Lc30 %}band 30
