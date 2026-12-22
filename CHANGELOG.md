@@ -8,12 +8,35 @@ and this project adheres to
 
 ## Unreleased
 
+Ptah has not been released yet, so this describes everything in the project so
+far.
+
 ### Added
 
-### Changed
-
-### Deprecated
-
-### Fixed
-
-### Removed
+- Colors defined in RGB, HSL, or OKLCH, with optional alpha. Each color is
+  available in all three formats.
+- WCAG contrast ratios and signed APCA lightness contrast (Lc), each with the
+  highest threshold met. Translucent foregrounds are blended over the background
+  before measuring.
+- Color schemes with one palette or several named palettes. Themes are shared
+  between palettes, and a palette can replace the UI, terminal, or code editor
+  theme. Code editor themes have no colors to set yet.
+- UI themes made of named surfaces: a primary surface, any number of secondary
+  surfaces, actions (primary and danger), and statuses (error, info, success, and
+  warning).
+- Foreground pairings that record what each color is used for, such as body text,
+  large text, or icons, because this sets the contrast it needs.
+- Overlays for hover and selection backgrounds, active indicators, and focus
+  rings.
+- Terminal themes with default, cursor, and selection colors and a 16 color
+  palette.
+- Optional accessibility claims for a color scheme: a WCAG level, APCA bands, or
+  both. Claims are not checked yet.
+- Color scheme validation that reports every structural problem at once: missing
+  palettes or themes, invalid or duplicate names, palettes that do not match,
+  colors that do not exist, and translucent backgrounds. It does not measure
+  contrast yet.
+- JSON schema for color scheme files. It does not match the current color scheme
+  model yet.
+- Temporary web viewer that compares foreground colors across backgrounds. It does
+  not compile at the moment.
