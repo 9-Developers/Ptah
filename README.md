@@ -9,8 +9,8 @@ Colorscheme creator.
 
 ## Run locally
 
-Building Ptah requires Rust, Cargo, and the [standalone Tailwind CSS v4 CLI](https://github.com/tailwindlabs/tailwindcss/releases)
-on `PATH` as `tailwindcss`. Start the server with:
+Building Ptah requires Rust, Cargo, and the [standalone Tailwind CSS CLI](https://github.com/tailwindlabs/tailwindcss/releases)
+4.1 or later in v4, on `PATH` as `tailwindcss`. Start the server with:
 
 ```sh
 cargo run --locked -p ptah-web
